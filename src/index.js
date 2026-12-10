@@ -207,7 +207,7 @@ async function miCuestionario(req, env) {
   const [cfg, colab, temas, preguntas, resp, envios] = await Promise.all([
     config(env),
     env.DB.prepare('SELECT nombre, enviado_en FROM colaboradores WHERE id = ?').bind(s.colaborador_id).first(),
-    env.DB.prepare('SELECT id, nombre, ciudad FROM temas ORDER BY orden').all(),
+    env.DB.prepare('SELECT id, nombre FROM temas ORDER BY orden').all(),
     env.DB.prepare('SELECT id, tema_id, enunciado, opciones FROM preguntas ORDER BY tema_id, orden').all(),
     env.DB.prepare('SELECT pregunta_id, opcion FROM respuestas WHERE colaborador_id = ?').bind(s.colaborador_id).all(),
     env.DB.prepare('SELECT tema_id, enviado_en FROM envios_tema WHERE colaborador_id = ?').bind(s.colaborador_id).all(),
@@ -227,7 +227,6 @@ async function miCuestionario(req, env) {
     temas: temas.results.map((t) => ({
       id: t.id,
       nombre: t.nombre,
-      ciudad: t.ciudad || '',
       enviado_en: enviados.get(t.id) || null,
       resultado: enviados.has(t.id) ? resTema.get(t.id) : null,
       preguntas: preguntas.results
@@ -240,7 +239,7 @@ async function miCuestionario(req, env) {
 // Resultado del colaborador: % de aciertos y preguntas falladas agrupadas por tema
 async function calcularResultado(env, colabId) {
   const [temas, preguntas, resp] = await Promise.all([
-    env.DB.prepare('SELECT id, nombre, ciudad FROM temas ORDER BY orden').all(),
+    env.DB.prepare('SELECT id, nombre FROM temas ORDER BY orden').all(),
     env.DB.prepare('SELECT id, tema_id, enunciado, opciones, correcta FROM preguntas ORDER BY tema_id, orden').all(),
     env.DB.prepare('SELECT pregunta_id, opcion, es_correcta FROM respuestas WHERE colaborador_id = ?').bind(colabId).all(),
   ]);
@@ -258,7 +257,7 @@ async function calcularResultado(env, colabId) {
       falladas.push({ enunciado: p.enunciado, tu_respuesta: r ? opciones[r.opcion] ?? null : null, correcta: opciones[p.correcta] });
     }
     correctas += ok;
-    return { id: t.id, nombre: t.nombre, ciudad: t.ciudad || '', correctas: ok, total: ps.length, falladas };
+    return { id: t.id, nombre: t.nombre, correctas: ok, total: ps.length, falladas };
   });
   return { correctas, total, porcentaje: total ? Math.round((100 * correctas) / total) : 0, por_tema };
 }
@@ -367,7 +366,7 @@ async function adminReporte(req, env) {
   // para que el Worker haga muy poco trabajo aunque haya miles de personas.
   const [cfg, temas, colabs] = await Promise.all([
     config(env),
-    env.DB.prepare('SELECT t.id, t.nombre, t.ciudad, COUNT(p.id) AS n FROM temas t LEFT JOIN preguntas p ON p.tema_id = t.id GROUP BY t.id ORDER BY t.orden').all(),
+    env.DB.prepare('SELECT t.id, t.nombre, COUNT(p.id) AS n FROM temas t LEFT JOIN preguntas p ON p.tema_id = t.id GROUP BY t.id ORDER BY t.orden').all(),
     env.DB.prepare(
       `SELECT c.documento AS d, c.nombre AS n, c.area AS a, c.ultimo_ingreso AS i, c.enviado_en AS e,
               c.nombres AS nn, c.apellidos AS ap, c.celular AS cl, c.cargo AS cg, c.servicio AS sv, c.sede AS sd,
@@ -506,7 +505,6 @@ async function adminCargarPreguntas(req, env) {
     throw new HttpError(409, 'HAY_RESPUESTAS', `Ya hay ${nResp} respuestas guardadas. Si reemplazas las preguntas se borrarán.`);
   }
   const temas = [];
-  const ciudades = new Map();
   const errores = [];
   preguntas.forEach((p, i) => {
     const tema = limpiar(p.tema);
@@ -516,7 +514,6 @@ async function adminCargarPreguntas(req, env) {
       errores.push(i + 2);
     }
     if (tema && !temas.includes(tema)) temas.push(tema);
-    if (tema && limpiar(p.ciudad) && !ciudades.has(tema)) ciudades.set(tema, limpiar(p.ciudad));
   });
   if (errores.length) throw new HttpError(400, 'DATOS', `Revisa las filas: ${errores.slice(0, 15).join(', ')}${errores.length > 15 ? '…' : ''}`);
   const stmts = [
@@ -526,7 +523,7 @@ async function adminCargarPreguntas(req, env) {
     env.DB.prepare('DELETE FROM preguntas'),
     env.DB.prepare('DELETE FROM temas'),
   ];
-  temas.forEach((t, i) => stmts.push(env.DB.prepare('INSERT INTO temas (id, orden, nombre, ciudad) VALUES (?, ?, ?, ?)').bind(i + 1, i + 1, t, ciudades.get(t) || null)));
+  temas.forEach((t, i) => stmts.push(env.DB.prepare('INSERT INTO temas (id, orden, nombre) VALUES (?, ?, ?)').bind(i + 1, i + 1, t)));
   const orden = new Map();
   for (const p of preguntas) {
     const tid = temas.indexOf(limpiar(p.tema)) + 1;
@@ -543,7 +540,7 @@ async function adminCargarPreguntas(req, env) {
 async function adminPreguntas(req, env) {
   await sesion(req, env, true);
   const r = await env.DB.prepare(
-    'SELECT p.id, t.nombre AS tema, t.ciudad, p.enunciado, p.opciones, p.correcta FROM preguntas p JOIN temas t ON t.id = p.tema_id ORDER BY t.orden, p.orden'
+    'SELECT p.id, t.nombre AS tema, p.enunciado, p.opciones, p.correcta FROM preguntas p JOIN temas t ON t.id = p.tema_id ORDER BY t.orden, p.orden'
   ).all();
   return json({ preguntas: r.results.map((p) => ({ ...p, opciones: JSON.parse(p.opciones) })) });
 }
@@ -602,10 +599,10 @@ async function resumenPor(env, col, vacio) {
 
 const TABLAS_BI = {
   temas: {
-    desc: 'Los 10 temas con su ciudad homenajeada',
+    desc: 'Los temas de la feria',
     async leer(env) {
       const r = await env.DB.prepare(
-        'SELECT t.id AS tema_id, t.orden, t.nombre AS tema, t.ciudad, (SELECT COUNT(*) FROM preguntas p WHERE p.tema_id = t.id) AS preguntas FROM temas t ORDER BY t.orden'
+        'SELECT t.id AS tema_id, t.orden, t.nombre AS tema, (SELECT COUNT(*) FROM preguntas p WHERE p.tema_id = t.id) AS preguntas FROM temas t ORDER BY t.orden'
       ).all();
       return { filas: r.results };
     },
@@ -642,7 +639,7 @@ const TABLAS_BI = {
           cumpleanos: c.cumple_mes ? `${c.cumple_dia} de ${MESES[c.cumple_mes - 1]}` : null, cumple_mes: c.cumple_mes, cumple_dia: c.cumple_dia,
           datos_al_dia: c.autorizacion_version === AVISO_VERSION && c.datos_actualizados ? 1 : 0,
           datos_actualizados: horaCol(c.datos_actualizados), autorizacion_version: c.autorizacion_version, autorizacion_fecha: horaCol(c.autorizacion_fecha),
-          registrado: horaCol(c.creado), ultimo_ingreso: horaCol(c.ultimo_ingreso), envio_los_10_temas: horaCol(c.enviado_en),
+          registrado: horaCol(c.creado), ultimo_ingreso: horaCol(c.ultimo_ingreso), envio_todos_los_temas: horaCol(c.enviado_en),
         })),
         siguiente: r.results.length === BI_LOTE ? r.results[r.results.length - 1].id : null,
       };
@@ -678,11 +675,11 @@ const TABLAS_BI = {
     },
   },
   resultado_tema: {
-    desc: 'Resultado por colaborador y tema (10 filas por persona)',
+    desc: 'Resultado por colaborador y tema (una fila por persona y tema)',
     async leer(env, desde) {
       const COLABS = 500;
       const r = await env.DB.prepare(
-        `SELECT c.id AS k, c.documento, c.nombre, c.area, t.id AS tema_id, t.nombre AS tema, t.ciudad,
+        `SELECT c.id AS k, c.documento, c.nombre, c.area, t.id AS tema_id, t.nombre AS tema,
                 COUNT(p.id) AS preguntas, COUNT(r.pregunta_id) AS respondidas, COALESCE(SUM(r.es_correcta), 0) AS correctas, e.enviado_en
          FROM (SELECT id, documento, nombre, area FROM colaboradores WHERE id > ? ORDER BY id LIMIT ?) c
          CROSS JOIN temas t
@@ -694,7 +691,7 @@ const TABLAS_BI = {
       const ids = new Set(r.results.map((x) => x.k));
       return {
         filas: r.results.map((x) => ({
-          documento: x.documento, nombre: x.nombre, area: x.area, tema_id: x.tema_id, tema: x.tema, ciudad: x.ciudad,
+          documento: x.documento, nombre: x.nombre, area: x.area, tema_id: x.tema_id, tema: x.tema,
           preguntas: x.preguntas, respondidas: x.respondidas, correctas: x.correctas,
           estado: x.enviado_en ? 'Enviado' : x.respondidas === 0 ? 'Sin empezar' : x.respondidas < x.preguntas ? 'Incompleto' : 'Respondido sin enviar',
           enviado: x.enviado_en ? 1 : 0, enviado_en: horaCol(x.enviado_en),
@@ -725,13 +722,13 @@ const TABLAS_BI = {
       return {
         filas: r.results.map((x) => ({
           documento: x.documento, nombre: x.nombre, area: x.area,
-          estado: x.temas_enviados >= tot.temas && tot.temas ? 'Envió los 10 temas' : x.temas_enviados > 0 ? 'Envió algunos temas' : x.respondidas === 0 ? 'No ha iniciado' : 'En progreso',
+          estado: x.temas_enviados >= tot.temas && tot.temas ? 'Envió todos los temas' : x.temas_enviados > 0 ? 'Envió algunos temas' : x.respondidas === 0 ? 'No ha iniciado' : 'En progreso',
           temas_enviados: x.temas_enviados, temas_total: tot.temas,
           preguntas_respondidas: x.respondidas, preguntas_total: tot.preguntas,
           preguntas_enviadas: x.preguntas_enviadas, correctas_enviadas: x.correctas_enviadas,
           porcentaje_aprobacion: pctBI(x.correctas_enviadas, x.preguntas_enviadas),
           porcentaje_sobre_total: pctBI(x.correctas_enviadas, tot.preguntas) ?? 0,
-          ultimo_ingreso: horaCol(x.ultimo_ingreso), ultima_respuesta: horaCol(x.ultima_respuesta), envio_los_10_temas: horaCol(x.enviado_en),
+          ultimo_ingreso: horaCol(x.ultimo_ingreso), ultima_respuesta: horaCol(x.ultima_respuesta), envio_todos_los_temas: horaCol(x.enviado_en),
         })),
         siguiente: r.results.length === LOTE ? r.results[r.results.length - 1].k : null,
       };
@@ -744,7 +741,7 @@ const TABLAS_BI = {
       const [tot, r] = await Promise.all([
         env.DB.prepare('SELECT COUNT(*) AS n FROM colaboradores').first(),
         env.DB.prepare(
-          `SELECT t.id AS tema_id, t.orden, t.nombre AS tema, t.ciudad,
+          `SELECT t.id AS tema_id, t.orden, t.nombre AS tema,
                   (SELECT COUNT(*) FROM preguntas WHERE tema_id = t.id) AS preguntas,
                   (SELECT COUNT(DISTINCT r.colaborador_id) FROM respuestas r JOIN preguntas p ON p.id = r.pregunta_id WHERE p.tema_id = t.id) AS lo_empezaron,
                   (SELECT COUNT(*) FROM envios_tema WHERE tema_id = t.id) AS lo_enviaron,
@@ -759,7 +756,7 @@ const TABLAS_BI = {
       const orden = [...r.results].sort((a, b) => b.lo_enviaron - a.lo_enviaron);
       return {
         filas: r.results.map((x) => ({
-          tema_id: x.tema_id, orden: x.orden, tema: x.tema, ciudad: x.ciudad, preguntas: x.preguntas, colaboradores_total: tot.n,
+          tema_id: x.tema_id, orden: x.orden, tema: x.tema, preguntas: x.preguntas, colaboradores_total: tot.n,
           lo_empezaron: x.lo_empezaron, lo_enviaron: x.lo_enviaron, no_lo_enviaron: tot.n - x.lo_enviaron,
           porcentaje_cobertura: pctBI(x.lo_enviaron, tot.n),
           respuestas_enviadas: x.respuestas_enviadas, correctas: x.correctas, incorrectas: x.respuestas_enviadas - x.correctas,

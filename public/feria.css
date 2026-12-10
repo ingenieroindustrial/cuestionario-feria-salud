@@ -1,5 +1,5 @@
 /* Feria de la Salud · Pasaporte
-   El colaborador recorre 10 ciudades de Colombia. Cada tema enviado le estampa un sello.
+   El colaborador responde 5 temas, una pregunta por tema. Cada tema enviado le estampa un sello.
    Papel crema con guilloché, tinta azul Medical, ZERO como guía. Se carga después de estilos.css. */
 
 :root {
@@ -45,7 +45,7 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
 .f-ingreso .lado h1 { font-size: clamp(2.2rem, 5.6vw, 3.6rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.02; color: #fff; }
 .f-ingreso .lado h1 em { font-style: normal; color: var(--rosa); }
 .f-ingreso .lado p { color: var(--sobre-azul); font-size: 1.08rem; margin-top: 16px; max-width: 30ch; }
-.f-ingreso .ciudades-cinta { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--sobre-azul-2); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; max-width: 38ch; }
+.f-ingreso .temas-cinta { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--sobre-azul-2); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; max-width: 38ch; }
 
 .libro {
   position: relative; border-radius: 18px; padding: 30px 26px 26px;
@@ -125,7 +125,7 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
 .acumulado-f .det span { color: var(--tinta-2); font-size: .9rem; }
 
 .sellos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); perspective: 1200px; }
-.ciudad-c {
+.tema-c {
   --rx: 0deg; --ry: 0deg; --ink: var(--tinta-sello);
   position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer;
   display: grid; grid-template-columns: 92px 1fr; gap: 16px; align-items: center;
@@ -134,21 +134,21 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
   transition: transform .35s var(--ease-suave), box-shadow .35s, border-color .2s;
   animation: aparece .6s var(--ease-suave) both; animation-delay: calc(var(--i, 0) * 45ms);
 }
-.ciudad-c:hover { box-shadow: 0 24px 40px -24px rgba(13,43,94,.45); border-color: #cfc5ab; }
-.ciudad-c .sello-svg { width: 92px; height: 92px; transform: translateZ(26px) rotate(var(--giro, -8deg)); }
-.ciudad-c .meta { transform: translateZ(14px); min-width: 0; }
-.ciudad-c .num { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: #6b6555; font-weight: 600; }
-.ciudad-c .tema { font-weight: 600; font-size: 1.08rem; color: var(--texto-azul); line-height: 1.25; margin-top: 2px; }
-.ciudad-c .est { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--tinta-2); }
-.ciudad-c .barrita { display: flex; gap: 4px; }
-.ciudad-c .barrita i { width: 16px; height: 5px; border-radius: 3px; background: var(--pp-linea); }
-.ciudad-c .barrita i.si { background: var(--ink); }
-.ciudad-c.listo { border-color: var(--azul); border-style: dashed; }
-.ciudad-c.listo .est { color: var(--azul); font-weight: 600; }
-.ciudad-c.enviado .est { color: var(--ink); font-weight: 600; }
-.ciudad-c.enviado .sello-svg { animation: none; }
-.ciudad-c.estampando .sello-svg { animation: estampa .7s var(--ease-sello) both .25s; }
-.ciudad-c.estampando { animation: golpe .5s ease-out .55s; }
+.tema-c:hover { box-shadow: 0 24px 40px -24px rgba(13,43,94,.45); border-color: #cfc5ab; }
+.tema-c .sello-svg { width: 92px; height: 92px; transform: translateZ(26px) rotate(var(--giro, -8deg)); }
+.tema-c .meta { transform: translateZ(14px); min-width: 0; }
+.tema-c .num { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: #6b6555; font-weight: 600; }
+.tema-c .tema { font-weight: 600; font-size: 1.08rem; color: var(--texto-azul); line-height: 1.25; margin-top: 2px; }
+.tema-c .est { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--tinta-2); }
+.tema-c .barrita { display: flex; gap: 4px; }
+.tema-c .barrita i { width: 16px; height: 5px; border-radius: 3px; background: var(--pp-linea); }
+.tema-c .barrita i.si { background: var(--ink); }
+.tema-c.listo { border-color: var(--azul); border-style: dashed; }
+.tema-c.listo .est { color: var(--azul); font-weight: 600; }
+.tema-c.enviado .est { color: var(--ink); font-weight: 600; }
+.tema-c.enviado .sello-svg { animation: none; }
+.tema-c.estampando .sello-svg { animation: estampa .7s var(--ease-sello) both .25s; }
+.tema-c.estampando { animation: golpe .5s ease-out .55s; }
 @keyframes aparece { from { opacity: 0; transform: translateY(18px) rotateX(18deg); } }
 @keyframes estampa {
   0% { opacity: 0; transform: translateZ(26px) scale(2.4) rotate(calc(var(--giro) - 25deg)); filter: blur(3px); }
@@ -235,7 +235,7 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
 .res-c { border-radius: 18px; border: 1.5px solid var(--pp-linea); background: #fffdf8; padding: 16px; animation: aparece .55s var(--ease-suave) both; animation-delay: calc(var(--i, 0) * 60ms); }
 .res-c .cab { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; }
 .res-c .sello-svg { width: 64px; height: 64px; transform: rotate(var(--giro, -8deg)); }
-.res-c .ciudad { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: #6b6555; font-weight: 600; }
+.res-c .etq { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: #6b6555; font-weight: 600; }
 .res-c .tema { font-weight: 600; color: var(--texto-azul); line-height: 1.25; }
 .res-c .marca { font-weight: 700; color: var(--texto-azul); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .res-c.perfecto .marca { color: var(--exito); }
@@ -256,9 +256,9 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
   .f-ingreso { place-items: start center; padding-top: 18px; }
   .f-ingreso .escena { grid-template-columns: 1fr; gap: 150px; }
   .f-ingreso .lado { text-align: center; }
-  .f-ingreso .lado p, .f-ingreso .ciudades-cinta { margin-left: auto; margin-right: auto; justify-content: center; }
+  .f-ingreso .lado p, .f-ingreso .temas-cinta { margin-left: auto; margin-right: auto; justify-content: center; }
   .f-ingreso .lado .logo-chip { margin-bottom: 18px; }
-  .f-ingreso .ciudades-cinta { display: none; }
+  .f-ingreso .temas-cinta { display: none; }
   .zero-ingreso { right: auto; left: 0; top: -142px; width: 124px; }
   .zero-ingreso .globo { right: auto; left: calc(100% - 6px); top: 14px; bottom: auto; border-radius: 16px 16px 16px 4px; min-width: 150px; max-width: 200px; transform-origin: 0 100%; }
   .zero-guia { width: 92px; }
@@ -267,10 +267,9 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
   .f-cabeza .titular { grid-template-columns: 1fr; gap: 18px; padding: 22px 0 26px; }
   .marcador { justify-self: start; }
   .sellos { grid-template-columns: 1fr; }
-  .ciudad-c { grid-template-columns: 76px 1fr; }
-  .ciudad-c .sello-svg { width: 76px; height: 76px; }
+  .tema-c { grid-template-columns: 76px 1fr; }
+  .tema-c .sello-svg { width: 76px; height: 76px; }
   .f-tema-cab .sello-svg { width: 72px; height: 72px; }
-  .sello-zona.grande .zero-c { height: 104px; right: -8px; }
   .envio-f { grid-template-columns: 1fr; }
   .envio-f .btn { width: 100%; }
   .veredicto { grid-template-columns: 1fr; text-align: center; justify-items: center; }
@@ -282,34 +281,17 @@ body.feria main.cuerpo, body.feria .papel-fondo { background: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .libro, .ciudad-c, .preg-c, .res-c, .zero-figura .respira { animation: none !important; }
+  .libro, .tema-c, .preg-c, .res-c, .zero-figura .respira { animation: none !important; }
   .libro, .libro:hover, .libro:focus-within { transform: none; }
-  .ciudad-c { transform: none !important; }
+  .tema-c { transform: none !important; }
 }
 
 /* Toques de 44px mínimo en la app del colaborador */
 body.feria .btn.chico { min-height: 44px; padding: 0 16px; }
 body.feria .btn.claro { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.4); }
 
-/* ZERO de cada ciudad, de pie frente a su sello.
-   Sin enviar: silueta gris, por descubrir. Enviado: a color, visitando su ciudad. */
 .sello-zona { position: relative; transform-style: preserve-3d; }
-.sello-zona .zero-c {
-  position: absolute; right: -16px; bottom: -10px; height: 70%; width: auto; pointer-events: none;
-  transform: translateZ(46px); transform-origin: 50% 100%;
-  filter: grayscale(1) brightness(1.15) opacity(.38) drop-shadow(0 4px 4px rgba(0,0,0,.06));
-  transition: filter .5s, transform .5s var(--ease-sello);
-}
-.ciudad-c:hover .sello-zona .zero-c { filter: grayscale(.4) opacity(.75) drop-shadow(0 6px 6px rgba(0,0,0,.12)); transform: translateZ(46px) translateY(-3px) rotate(-3deg); }
-.ciudad-c.enviado .zero-c, .res-c .zero-c, .veredicto .zero-c { filter: drop-shadow(0 6px 8px rgba(13,43,94,.22)); }
-.ciudad-c.estampando .zero-c { animation: zero-llega .7s var(--ease-sello) both 1s; }
-.veredicto.nuevo .zero-c { animation: zero-llega .7s var(--ease-sello) both .8s; }
 .veredicto .sello-zona { margin-right: 22px; }
-.veredicto .sello-zona .zero-c { height: 80%; right: -24px; }
-.res-c .sello-zona .zero-c { height: 78%; right: -10px; bottom: -6px; }
-.sello-zona.grande .zero-c { height: 132px; right: -30px; bottom: -22px; filter: drop-shadow(0 12px 14px rgba(0,0,0,.3)); animation: zero-llega .8s var(--ease-sello) both .2s; }
-@keyframes zero-llega { 0% { opacity: 0; transform: translateZ(46px) translateY(18px) scale(.6); } 70% { opacity: 1; transform: translateZ(46px) translateY(-4px) scale(1.05); } 100% { transform: translateZ(46px); } }
-@media (prefers-reduced-motion: reduce) { .sello-zona .zero-c { animation: none !important; } }
 
 /* Paso 2 del ingreso y "Mis datos": el pasaporte se abre más ancho para el formulario */
 .f-ingreso .escena { width: min(1120px, 100%); grid-template-columns: 1fr minmax(320px, 600px); }

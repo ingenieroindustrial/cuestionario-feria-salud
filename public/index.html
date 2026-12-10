@@ -29,10 +29,10 @@
   <div class="escena">
     <section class="lado">
       <span class="logo-chip"><img src="/marca/logo.png" alt="Medical"></span>
-      <h1>Diez ciudades.<br>Un <em>ticket</em>.</h1>
-      <p>La Feria de la Salud recorre Colombia. Responde cada tema, envíalo y gana el sello de su ciudad.</p>
-      <div class="ciudades-cinta" aria-hidden="true">
-        <span>Bogotá</span><span>Armenia</span><span>Leticia</span><span>Cali</span><span>Bucaramanga</span><span>Cartagena</span><span>Ipiales</span><span>Barranquilla</span><span>Medellín</span><span>Villavicencio</span>
+      <h1>Cinco temas.<br>Un <em>ticket</em>.</h1>
+      <p>Una pregunta por tema. Respóndela, envíala y gana el sello de ese tema en tu ticket.</p>
+      <div class="temas-cinta" aria-hidden="true">
+        <span>Epidemiología</span><span>Humanización</span><span>Calidad</span><span>Farmacia · Biomédica · Laboratorio</span><span>Talento Humano · SST · Gestión Ambiental</span>
       </div>
     </section>
     <div class="libro guilloche" id="libro">
@@ -43,7 +43,7 @@
         </button>
       </div>
       <div class="encabezado"><b>Ticket</b><span>Feria de la Salud</span></div>
-      <h2 id="libro-titulo">Datos del viajero</h2>
+      <h2 id="libro-titulo">Tus datos</h2>
       <p class="bajada" id="libro-bajada">Completa tus datos para abrir tu ticket. Si ya empezaste, sigues donde quedaste.</p>
       <form id="f-datos" novalidate>
         <div>
@@ -118,8 +118,8 @@
       </section>
       <section>
         <div class="seccion-t">
-          <h2>Tus ciudades</h2>
-          <p>Responde un tema y envíalo para ganar su sello, en el orden que quieras.</p>
+          <h2>Tus temas</h2>
+          <p>Responde la pregunta de cada tema y envíala para ganar su sello, en el orden que quieras.</p>
         </div>
         <div class="sellos" id="temas" style="margin-top:16px"></div>
       </section>
@@ -163,8 +163,8 @@
         </div>
       </section>
       <nav class="navegacion-f" aria-label="Cambiar de tema">
-        <button class="btn sec" id="b-ant" type="button">Ciudad anterior</button>
-        <button class="btn" id="b-sig" type="button">Siguiente ciudad</button>
+        <button class="btn sec" id="b-ant" type="button">Tema anterior</button>
+        <button class="btn" id="b-sig" type="button">Siguiente tema</button>
       </nav>
     </div>
   </main>
@@ -213,7 +213,7 @@
 <dialog id="dlg-enviar" aria-labelledby="dlg-enviar-t">
   <form method="dialog">
     <h2 id="dlg-enviar-t">¿Enviar este tema?</h2>
-    <p class="muted" id="dlg-enviar-p">Verás cuántas acertaste y ganarás el sello de la ciudad. Después ya no podrás cambiar estas respuestas.</p>
+    <p class="muted" id="dlg-enviar-p">Verás si acertaste y ganarás el sello del tema. Después ya no podrás cambiar tu respuesta.</p>
     <div class="acciones">
       <button class="btn sec" value="no" type="submit">Seguir revisando</button>
       <button class="btn" value="si" type="submit">Enviar</button>
@@ -281,8 +281,6 @@ const POSE = {
   presentando: '/marca/mascota-presentando.png', ok: '/marca/mascota-tapabocas-ok.png', brazos: '/marca/mascota-brazos-cruzados.png',
 };
 Object.values(POSE).forEach((src) => { const i = new Image(); i.src = src; });
-setTimeout(() => ['bogota', 'armenia', 'leticia', 'cali', 'bucaramanga', 'cartagena', 'ipiales', 'barranquilla', 'medellin', 'villavicencio']
-  .forEach((c) => { const i = new Image(); i.src = `/marca/ciudades/zero-${c}.webp`; }), 2500);
 
 function crearZero(pref) {
   const fig = $(pref), img = $(pref + '-img'), globo = $(pref + '-globo');
@@ -328,7 +326,7 @@ function consejos() {
     'Cada respuesta se guarda sola, incluso si se cae el internet.',
     'Puedes enviar los temas en el orden que quieras.',
     'Al enviar un tema te muestro la respuesta correcta de lo que fallaste.',
-    'Cada tema rinde homenaje a una ciudad de Colombia. ¡Llena tu ticket!',
+    'Son 5 temas con una pregunta cada uno. ¡Llena tu ticket!',
   ];
   if (datos) lista.push(`Tienes hasta el ${fmt(datos.cierre)}.`);
   return lista[consejo++ % lista.length];
@@ -336,19 +334,18 @@ function consejos() {
 $('zg').onclick = () => zg.decir(consejos(), null, 6000);
 $('zl').onclick = () => zl.decir(modoDatos ? 'Tus datos se quedan en Medical. Puedes corregirlos cuando quieras.' : '¡Hola! Soy ZERO. Escribe tu número de identificación para abrir tu ticket.', 'presentando', 6000);
 
-// ------------------------------------------------ ZERO de cada ciudad
-const CIUDADES_ZERO = ['bogota', 'armenia', 'leticia', 'cali', 'bucaramanga', 'cartagena', 'ipiales', 'barranquilla', 'medellin', 'villavicencio'];
-const slug = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const zeroDe = (t) => (CIUDADES_ZERO.includes(slug(t.ciudad)) ? `/marca/ciudades/zero-${slug(t.ciudad)}.webp` : null);
-const imgZero = (t, clase) => { const z = zeroDe(t); return z ? `<img class="${clase}" src="${z}" alt="" loading="lazy" decoding="async">` : ''; };
-
 // ------------------------------------------------ Sellos
 const TINTAS = ['var(--tinta-sello)', 'var(--tinta-rosa)', 'var(--tinta-verde)'];
 const giroDe = (id) => ((id * 37) % 23) - 11;
 
-function selloSVG({ id, ciudad, centro, sub, lleno }) {
-  const c = (ciudad || 'Feria').toUpperCase();
+// El nombre del tema va en el arco de arriba. Si tiene varias partes ("Farmacia - Biomédica - Laboratorio"),
+// la última pasa al arco de abajo para que se lea; si no, abajo va "Feria de la Salud".
+function selloSVG({ id, tema, centro, sub, lleno }) {
+  const partes = String(tema || 'Feria').toUpperCase().split(/\s*-\s*/).filter(Boolean);
+  const abajo = partes.length > 1 ? partes.pop() : 'FERIA DE LA SALUD';
+  const c = partes.join(' · ');
   const fs = Math.min(11, 118 / (c.length * 0.92));
+  const fsAbajo = Math.min(7.5, 128 / (abajo.length * 0.92));
   const k = 's' + id + Math.random().toString(36).slice(2, 6);
   return `<svg class="sello-svg ${lleno ? 'sv-lleno' : 'sv-hueco'}" viewBox="0 0 120 120" aria-hidden="true">
     <defs>
@@ -360,7 +357,7 @@ function selloSVG({ id, ciudad, centro, sub, lleno }) {
       <circle class="aro" cx="60" cy="60" r="50" stroke-width="1" ${lleno ? '' : 'stroke-dasharray="3 4"'}/>
       <circle class="aro" cx="60" cy="60" r="31" stroke-width="1.6"/>
       <text font-size="${fs.toFixed(1)}" font-weight="700" letter-spacing="2"><textPath href="#${k}a" startOffset="50%" text-anchor="middle">${esc(c)}</textPath></text>
-      <text font-size="6.4" font-weight="600" letter-spacing="1.8"><textPath href="#${k}b" startOffset="50%" text-anchor="middle">FERIA DE LA SALUD</textPath></text>
+      <text font-size="${Math.min(6.4, fsAbajo).toFixed(1)}" font-weight="${partes.length && abajo !== 'FERIA DE LA SALUD' ? 700 : 600}" letter-spacing="1.8"><textPath href="#${k}b" startOffset="50%" text-anchor="middle">${esc(abajo)}</textPath></text>
       <circle cx="17" cy="60" r="1.8" fill="currentColor"/><circle cx="103" cy="60" r="1.8" fill="currentColor"/>
       <text x="60" y="${sub ? 63 : 68}" text-anchor="middle" font-size="${centro.length > 3 ? 15 : 20}" font-weight="700">${esc(centro)}</text>
       ${sub ? `<text x="60" y="76" text-anchor="middle" font-size="6.2" font-weight="600" letter-spacing="1.4">${esc(sub)}</text>` : ''}
@@ -370,7 +367,7 @@ function selloSVG({ id, ciudad, centro, sub, lleno }) {
 
 function selloDeTema(t, i, extra = {}) {
   const r = t.resultado;
-  return selloSVG({ id: t.id, ciudad: t.ciudad || t.nombre, lleno: !!r, centro: r ? `${r.correctas}/${r.total}` : String(i + 1).padStart(2, '0'), sub: r ? 'VISITADO' : '', ...extra });
+  return selloSVG({ id: t.id, tema: t.nombre, lleno: !!r, centro: r ? `${r.correctas}/${r.total}` : String(i + 1).padStart(2, '0'), sub: r ? 'ENVIADO' : '', ...extra });
 }
 
 // ------------------------------------------------ Pasaporte
@@ -399,7 +396,7 @@ function pintarTemas() {
   $('cuentas').innerHTML = datos.temas.map((t) => `<i class="${t.resultado ? 'si' : ''}"></i>`).join('');
   $('acumulado').classList.toggle('hidden', ac.temas === 0);
   contar($('acum-pct'), ac.porcentaje, '%');
-  $('acum-det').textContent = `Acertaste ${ac.correctas} de ${ac.total} preguntas en ${ac.temas} ${ac.temas === 1 ? 'ciudad' : 'ciudades'}.`;
+  $('acum-det').textContent = `Acertaste ${ac.correctas} de ${ac.total} ${ac.total === 1 ? 'pregunta' : 'preguntas'} en ${ac.temas} ${ac.temas === 1 ? 'tema' : 'temas'}.`;
 
   const est = estadoPlazo();
   $('plazo-txt').textContent = est === 'antes' ? `Abre el ${fmt(datos.inicio)}` : est === 'cerrado' ? `Cerró el ${fmt(datos.cierre)}` : `Tienes hasta el ${fmt(datos.cierre)}`;
@@ -412,16 +409,16 @@ function pintarTemas() {
   cont.innerHTML = '';
   datos.temas.forEach((t, i) => {
     const r = respondidas(t), tot = t.preguntas.length, env = !!t.resultado;
-    const estado = env ? `Sello ganado · ${t.resultado.correctas} de ${t.resultado.total}` : r === tot ? 'Lista para enviar' : r === 0 ? 'Sin empezar' : `Te ${tot - r === 1 ? 'falta 1' : `faltan ${tot - r}`}`;
+    const estado = env ? `Sello ganado · ${tot === 1 ? (t.resultado.correctas ? 'correcta' : 'incorrecta') : `${t.resultado.correctas} de ${t.resultado.total}`}` : r === tot ? 'Listo para enviar' : r === 0 ? 'Sin empezar' : `Te ${tot - r === 1 ? 'falta 1' : `faltan ${tot - r}`}`;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ciudad-c' + (env ? ' enviado' : r === tot ? ' listo' : '') + (recienSellado === t.id ? ' estampando' : '');
+    b.className = 'tema-c' + (env ? ' enviado' : r === tot ? ' listo' : '') + (recienSellado === t.id ? ' estampando' : '');
     b.style.setProperty('--i', i);
     b.style.setProperty('--ink', TINTAS[i % TINTAS.length]);
     b.style.setProperty('--giro', giroDe(t.id) + 'deg');
-    b.innerHTML = `<div class="sello-zona">${selloDeTema(t, i)}${imgZero(t, 'zero-c')}</div><div class="meta"><div class="num">${String(i + 1).padStart(2, '0')} · ${esc(t.ciudad)}</div><div class="tema">${esc(t.nombre)}</div>
+    b.innerHTML = `<div class="sello-zona">${selloDeTema(t, i)}</div><div class="meta"><div class="num">Tema ${String(i + 1).padStart(2, '0')}</div><div class="tema">${esc(t.nombre)}</div>
       <div class="est"><span class="barrita">${t.preguntas.map((p) => `<i class="${p.respuesta !== null ? 'si' : ''}"></i>`).join('')}</span>${estado}</div></div>`;
-    b.setAttribute('aria-label', `${t.nombre}${t.ciudad ? ', ' + t.ciudad : ''}: ${estado}`);
+    b.setAttribute('aria-label', `${t.nombre}: ${estado}`);
     b.onclick = () => abrirTema(i);
     cont.appendChild(b);
   });
@@ -431,13 +428,13 @@ function pintarTemas() {
 // Inclinación 3D de las tarjetas al pasar el cursor
 if (!QUIETO && matchMedia('(hover: hover)').matches) {
   $('temas').addEventListener('pointermove', (ev) => {
-    const c = ev.target.closest('.ciudad-c'); if (!c) return;
+    const c = ev.target.closest('.tema-c'); if (!c) return;
     const r = c.getBoundingClientRect();
     c.style.setProperty('--ry', (((ev.clientX - r.left) / r.width - .5) * 10).toFixed(2) + 'deg');
     c.style.setProperty('--rx', ((.5 - (ev.clientY - r.top) / r.height) * 10).toFixed(2) + 'deg');
   });
   $('temas').addEventListener('pointerout', (ev) => {
-    const c = ev.target.closest('.ciudad-c');
+    const c = ev.target.closest('.tema-c');
     if (c && !c.contains(ev.relatedTarget)) { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); }
   });
 }
@@ -446,8 +443,8 @@ function saludoZero() {
   const ac = acumulado(), n = datos.temas.length, nom = primerNombre();
   const listas = datos.temas.filter((t) => !t.resultado && respondidas(t) === t.preguntas.length).length;
   if (estadoPlazo() === 'cerrado') return zg.decir(`La feria ya cerró, ${nom}. Gracias por participar.`, 'presentando');
-  if (ac.temas === 0 && datos.temas.every((t) => respondidas(t) === 0)) return zg.decir(`¡Hola, ${nom}! Soy ZERO. Elige una ciudad para empezar tu recorrido.`, 'presentando');
-  if (listas) return zg.decir(`Tienes ${listas === 1 ? 'una ciudad lista' : `${listas} ciudades listas`} para enviar. ¡Ve por esos sellos!`, 'caminando');
+  if (ac.temas === 0 && datos.temas.every((t) => respondidas(t) === 0)) return zg.decir(`¡Hola, ${nom}! Soy ZERO. Elige un tema para empezar.`, 'presentando');
+  if (listas) return zg.decir(`Tienes ${listas === 1 ? 'un tema listo' : `${listas} temas listos`} para enviar. ¡Ve por esos sellos!`, 'caminando');
   if (ac.temas) return zg.decir(`Llevas ${ac.temas} de ${n} sellos, ${nom}. ¡Sigue así!`, ac.porcentaje >= 80 ? 'ok' : 'caminando');
   zg.decir(`¡Qué bueno verte, ${nom}! Sigue donde quedaste.`, 'portatil');
 }
@@ -461,9 +458,9 @@ function pintarPuntos() {
 function abrirTema(i) {
   temaActual = i;
   const t = datos.temas[i];
-  $('tema-num').textContent = `Ciudad ${i + 1} de ${datos.temas.length}` + (t.ciudad ? ` · ${t.ciudad}` : '');
+  $('tema-num').textContent = `Tema ${i + 1} de ${datos.temas.length}`;
   $('tema-nombre').textContent = t.nombre;
-  $('tema-sello').innerHTML = `<div class="sello-zona grande">${selloSVG({ id: t.id, ciudad: t.ciudad || t.nombre, lleno: false, centro: String(i + 1).padStart(2, '0') })}${imgZero(t, 'zero-c')}</div>`;
+  $('tema-sello').innerHTML = `<div class="sello-zona grande">${selloSVG({ id: t.id, tema: t.nombre, lleno: false, centro: String(i + 1).padStart(2, '0') })}</div>`;
   document.title = `${t.nombre} · Feria de la Salud`;
   const est = estadoPlazo();
   const bloqueado = est !== 'abierto' || !!t.resultado;
@@ -516,12 +513,12 @@ function abrirTema(i) {
   pintarPuntos();
   pintarEnvioTema();
   $('b-ant').disabled = i === 0;
-  $('b-sig').textContent = i === datos.temas.length - 1 ? 'Ver mi ticket' : 'Siguiente ciudad';
+  $('b-sig').textContent = i === datos.temas.length - 1 ? 'Ver mi ticket' : 'Siguiente tema';
   vista('v-tema');
-  const traje = zeroDe(t) || 'portatil';
-  if (t.resultado) zg.decir(`Ya tienes el sello de ${t.ciudad || t.nombre}. Te marqué en verde las respuestas correctas.`, traje, 5000);
-  else if (est === 'abierto') zg.decir(`¡Bienvenido a ${t.ciudad || t.nombre}! Me vestí para la ocasión. ${t.preguntas.length === 1 ? 'Una pregunta' : `${t.preguntas.length} preguntas`} sobre ${t.nombre.toLowerCase()}.`, traje, 5000);
-  else zg.pose(traje);
+  const cuantas = t.preguntas.length === 1 ? 'Una pregunta' : `${t.preguntas.length} preguntas`;
+  if (t.resultado) zg.decir(`Ya tienes el sello de ${t.nombre}. Te marqué en verde la respuesta correcta.`, 'ok', 5000);
+  else if (est === 'abierto') zg.decir(`¡Bienvenido a ${t.nombre}! ${cuantas} para ganar su sello.`, 'portatil', 5000);
+  else zg.pose('portatil');
 }
 
 // Debajo de las preguntas: botón para enviar el tema, o su sello si ya se envió
@@ -533,21 +530,23 @@ function pintarEnvioTema(nuevo = false) {
   res.classList.toggle('nuevo', nuevo);
   if (t.resultado) {
     const r = t.resultado;
-    $('tema-res-sello').innerHTML = `<div class="sello-zona">${selloDeTema(t, temaActual)}${imgZero(t, 'zero-c')}</div>`;
+    $('tema-res-sello').innerHTML = `<div class="sello-zona">${selloDeTema(t, temaActual)}</div>`;
     res.style.setProperty('--ink', TINTAS[temaActual % TINTAS.length]);
-    $('tema-res-t').textContent = r.correctas === r.total ? `¡Perfecto! ${r.correctas} de ${r.total}` : `Acertaste ${r.correctas} de ${r.total}`;
-    $('tema-res-p').textContent = r.correctas === r.total ? `Sello de ${t.ciudad || t.nombre} ganado sin un solo error.`
-      : `Sello de ${t.ciudad || t.nombre} ganado. Arriba ves en verde la respuesta correcta de lo que fallaste.`;
+    const una = r.total === 1;
+    $('tema-res-t').textContent = r.correctas === r.total ? (una ? '¡Respuesta correcta!' : `¡Perfecto! ${r.correctas} de ${r.total}`)
+      : una ? 'Esta vez no fue' : `Acertaste ${r.correctas} de ${r.total}`;
+    $('tema-res-p').textContent = r.correctas === r.total ? `Sello de ${t.nombre} ganado sin errores.`
+      : `Sello de ${t.nombre} ganado. Arriba ves en verde la respuesta correcta.`;
   }
   const mostrar = !t.resultado && estadoPlazo() === 'abierto';
   $('tema-envio').classList.toggle('hidden', !mostrar);
   if (!mostrar) return;
   const listo = n === tot;
   $('tema-envio').classList.toggle('listo', listo);
-  $('tema-envio-t').textContent = listo ? `¿Listo con ${t.ciudad || 'este tema'}?` : 'Envía el tema cuando termines';
+  $('tema-envio-t').textContent = listo ? `¿Listo con ${t.nombre}?` : 'Envía el tema cuando termines';
   $('tema-envio-p').textContent = listo
-    ? 'Verás cuántas acertaste y la respuesta correcta de las que fallaste. Después ya no podrás cambiarlas.'
-    : `Te ${tot - n === 1 ? 'falta 1 pregunta' : `faltan ${tot - n} preguntas`} para poder enviarlo.`;
+    ? (tot === 1 ? 'Verás si acertaste y cuál era la respuesta correcta. Después ya no podrás cambiarla.' : 'Verás cuántas acertaste y la respuesta correcta de las que fallaste. Después ya no podrás cambiarlas.')
+    : tot === 1 ? 'Elige una respuesta para poder enviarlo.' : `Te ${tot - n === 1 ? 'falta 1 pregunta' : `faltan ${tot - n} preguntas`} para poder enviarlo.`;
   $('b-enviar').disabled = !listo;
   $('env-err').classList.add('hidden');
 }
@@ -567,7 +566,7 @@ async function responder(p, idx, g) {
   pintarPuntos();
   pintarEnvioTema();
   if (antes < t.preguntas.length && respondidas(t) === t.preguntas.length) {
-    zg.decir(`¡Listo! Envía el tema para ganar el sello de ${t.ciudad || t.nombre}.`, 'caminando', 6000);
+    zg.decir(`¡Listo! Envía el tema para ganar el sello de ${t.nombre}.`, 'caminando', 6000);
     setTimeout(() => $('tema-envio').scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'center' }), 350);
   }
   marcarEstado(g, 'guardando');
@@ -628,11 +627,12 @@ function pintarResultado() {
   const r = acumulado();
   const todos = r.temas === datos.temas.length;
   const abierto = estadoPlazo() === 'abierto';
-  $('res-titulo').textContent = r.porcentaje >= 80 ? `¡Gran recorrido, ${primerNombre()}!` : `Tu recorrido, ${primerNombre()}`;
-  $('res-detalle').textContent = todos ? `Acertaste ${r.correctas} de ${r.total} preguntas en las ${r.temas} ciudades.`
-    : `Acertaste ${r.correctas} de ${r.total} preguntas en ${r.temas} de ${datos.temas.length} ciudades.`;
+  $('res-titulo').textContent = r.porcentaje >= 80 ? `¡Muy bien, ${primerNombre()}!` : `Tu resultado, ${primerNombre()}`;
+  const nPreg = r.total === 1 ? 'pregunta' : 'preguntas';
+  $('res-detalle').textContent = todos ? `Acertaste ${r.correctas} de ${r.total} ${nPreg} en los ${r.temas} temas.`
+    : `Acertaste ${r.correctas} de ${r.total} ${nPreg} en ${r.temas} de ${datos.temas.length} temas.`;
   $('res-enviado').textContent = todos ? `Completaste tu ticket el ${fmt(datos.enviado_en)}. Gracias por participar en la Feria de la Salud.`
-    : abierto ? `Tu aprobación se calcula con las ciudades que ya enviaste. Te ${datos.temas.length - r.temas === 1 ? 'falta 1 ciudad' : `faltan ${datos.temas.length - r.temas} ciudades`} y tienes plazo hasta el ${fmt(datos.cierre)}`
+    : abierto ? `Tu aprobación se calcula con los temas que ya enviaste. Te ${datos.temas.length - r.temas === 1 ? 'falta 1 tema' : `faltan ${datos.temas.length - r.temas} temas`} y tienes plazo hasta el ${fmt(datos.cierre)}.`
     : 'Gracias por participar en la Feria de la Salud. Tu aprobación se calculó con los temas que enviaste antes del cierre.';
   $('b-res-volver').classList.toggle('hidden', todos);
   $('res-dial').setAttribute('aria-label', `${r.porcentaje}% de aprobación`);
@@ -661,7 +661,7 @@ function cajaTema(t, i, orden) {
   d.style.setProperty('--i', orden);
   d.style.setProperty('--ink', TINTAS[i % TINTAS.length]);
   d.style.setProperty('--giro', giroDe(t.id) + 'deg');
-  d.innerHTML = `<div class="cab"><div class="sello-zona">${selloDeTema(t, i)}${imgZero(t, 'zero-c')}</div><div><div class="ciudad">${esc(t.ciudad)}</div><div class="tema">${esc(t.nombre)}</div></div>
+  d.innerHTML = `<div class="cab"><div class="sello-zona">${selloDeTema(t, i)}</div><div><div class="etq">Tema ${String(i + 1).padStart(2, '0')}</div><div class="tema">${esc(t.nombre)}</div></div>
     <div class="marca">${perfecto ? '✓ ' : ''}${r.correctas} de ${r.total}</div></div>`;
   if (!perfecto) {
     const ul = document.createElement('ul');
@@ -718,10 +718,10 @@ $('dlg-enviar').onclose = async () => {
     if (r.completo) { datos.enviado_en = new Date().toISOString(); return pintarResultado(); }
     abrirTema(temaActual);
     pintarEnvioTema(true);
-    const ciudad = t.ciudad || t.nombre, pct = r.tema.total ? r.tema.correctas / r.tema.total : 0;
-    if (pct === 1) { zg.decir(`¡Perfecto en ${ciudad}! Sello ganado sin errores.`, 'celebrando'); confeti(); }
-    else if (pct >= .5) zg.decir(`¡Bien! Ganaste el sello de ${ciudad}. Mira en verde lo que fallaste.`, zeroDe(t) || 'ok');
-    else zg.decir(`Sello de ${ciudad} ganado. Repasa en verde las respuestas correctas, te van a servir.`, zeroDe(t) || 'presentando');
+    const pct = r.tema.total ? r.tema.correctas / r.tema.total : 0;
+    if (pct === 1) { zg.decir(`¡Perfecto en ${t.nombre}! Sello ganado sin errores.`, 'celebrando'); confeti(); }
+    else if (pct >= .5) zg.decir(`¡Bien! Ganaste el sello de ${t.nombre}. Mira en verde lo que fallaste.`, 'ok');
+    else zg.decir(`Sello de ${t.nombre} ganado. Repasa en verde la respuesta correcta, te va a servir.`, 'presentando');
     setTimeout(() => $('tema-res').scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'center' }), 120);
   } catch (e) {
     if (e.status === 401) return sesionVencida();
@@ -791,7 +791,7 @@ function modo(m) {
   modoDatos = m;
   const act = m === 'actualizar';
   $('libro').classList.remove('abriendo');
-  $('libro-titulo').textContent = act ? 'Mis datos' : 'Datos del viajero';
+  $('libro-titulo').textContent = act ? 'Mis datos' : 'Tus datos';
   $('libro-bajada').textContent = act ? 'Revisa tus datos y corrige lo que haya cambiado.' : 'Completa tus datos para abrir tu ticket. Si ya empezaste, sigues donde quedaste.';
   $('d-doc').readOnly = act;
   $('d-doc-ayuda').textContent = act ? 'Tu número de identificación no se puede cambiar aquí.' : '¿Ya llenaste tus datos antes? Con tu número basta para entrar.';
@@ -810,7 +810,7 @@ function mostrarIngreso() {
   llenarFormulario(null);
   vista('v-login');
   cargarOpciones();
-  setTimeout(() => zl.decir('¡Hola! Soy ZERO. Llena tu ticket y empezamos a recorrer Colombia.', 'presentando', 0), QUIETO ? 0 : 700);
+  setTimeout(() => zl.decir('¡Hola! Soy ZERO. Llena tus datos y empezamos con los 5 temas.', 'presentando', 0), QUIETO ? 0 : 700);
 }
 $('d-doc').addEventListener('focus', () => modoDatos === 'ingreso' && zl.decir('Con tu número de identificación guardo tu avance. Si vuelves otro día, sigues donde quedaste.', 'presentando', 0));
 

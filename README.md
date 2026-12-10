@@ -1,6 +1,6 @@
 # Cuestionario Feria de la Salud
 
-App web para aplicar un cuestionario de 30 preguntas (10 temas × 3 preguntas) a los colaboradores.
+App web para aplicar el cuestionario de la Feria de la Salud: 5 temas con una pregunta cada uno.
 Cada respuesta se guarda en el momento en que se marca, así cada persona puede responder por partes
 durante el plazo (por defecto 3 días) desde cualquier dispositivo.
 
@@ -44,7 +44,7 @@ Responden `{ tabla, filas, siguiente }`; si `siguiente` no es nulo hay más fila
 |---|---|
 | `resumen_tema` | tema: lo empezaron, lo enviaron, % cobertura, aciertos, % aprobación, ranking del más visto |
 | `resumen_pregunta` | pregunta: correctas, incorrectas, % acierto, cuántos eligieron A/B/C/D, error más común |
-| `resultado_colaborador` | colaborador: estado, temas enviados, % aprobación (sobre lo enviado y sobre las 30) |
+| `resultado_colaborador` | colaborador: estado, temas enviados, % aprobación (sobre lo enviado y sobre el total) |
 | `resultado_tema` | colaborador × tema: respondidas, correctas, enviado, % |
 | `resumen_area` | área: participación, % que completó, % aprobación |
 | `avance_diario` | día: respuestas, temas enviados, personas activas |

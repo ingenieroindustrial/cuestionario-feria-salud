@@ -82,7 +82,7 @@
           <input id="buscar" type="search" placeholder="Buscar por nombre, documento o área" aria-label="Buscar colaborador">
           <select id="f-estado" aria-label="Filtrar por estado">
             <option value="">Todos los estados</option>
-            <option>No ha iniciado</option><option>En progreso</option><option>Envió algunos temas</option><option>Envió los 10 temas</option>
+            <option>No ha iniciado</option><option>En progreso</option><option>Envió algunos temas</option><option>Envió todos los temas</option>
           </select>
           <select id="f-area" aria-label="Filtrar por área"><option value="">Todas las áreas</option></select>
         </div>
@@ -163,7 +163,7 @@
           <h2>Preguntas del cuestionario</h2>
           <button class="btn sec" id="b-desc-p" type="button">Descargar en Excel</button>
         </div>
-        <p class="muted">Para cambiarlas, descarga el Excel, edítalo y súbelo de nuevo. Columnas: <b>tema</b>, <b>ciudad</b>, <b>pregunta</b>, <b>opcion_a</b> a <b>opcion_d</b> y <b>correcta</b> (la letra A, B, C o D). Los temas aparecen en el orden del archivo.</p>
+        <p class="muted">Para cambiarlas, descarga el Excel, edítalo y súbelo de nuevo. Columnas: <b>tema</b>, <b>pregunta</b>, <b>opcion_a</b> a <b>opcion_d</b> y <b>correcta</b> (la letra A, B, C o D). Los temas aparecen en el orden del archivo.</p>
         <div class="archivo stack">
           <input type="file" id="file-p" accept=".xlsx,.xls,.csv" aria-label="Archivo de preguntas">
           <div id="p-prev" class="muted small"></div>
@@ -309,7 +309,7 @@ function resumir(c) {
     else faltan.push(rep.temas[i].nombre);
   });
   const total = rep.temas.length;
-  const estado = env >= total ? 'Envió los 10 temas' : env > 0 ? 'Envió algunos temas' : r === 0 ? 'No ha iniciado' : 'En progreso';
+  const estado = env >= total ? 'Envió todos los temas' : env > 0 ? 'Envió algunos temas' : r === 0 ? 'No ha iniciado' : 'En progreso';
   // aprob: sobre los temas enviados · aprobTotal: sobre todas las preguntas del cuestionario
   return { r, n, ok, completos, faltan, errores, estado, env, envN, envOk, sinEnviar, aprob: envN ? pct(envOk, envN) : 0, aprobTotal: n ? pct(envOk, n) : 0 };
 }
@@ -348,7 +348,7 @@ function pintar() {
   const respTot = cs.reduce((a, c) => a + c.s.r, 0), okTot = cs.reduce((a, c) => a + c.s.ok, 0);
   $('kpis').innerHTML = [
     [tot, 'personas registradas'],
-    [cuenta('Envió los 10 temas'), 'enviaron los 10 temas', tot],
+    [cuenta('Envió todos los temas'), 'enviaron todos los temas', tot],
     [cuenta('Envió algunos temas'), 'han enviado algunos temas', tot],
     [cuenta('En progreso'), 'respondiendo sin enviar aún', tot],
     [cuenta('No ha iniciado'), 'no han empezado', tot],
@@ -360,7 +360,7 @@ function pintar() {
     const comp = cs.filter((c) => c.por_tema[i].env).length;
     const resp = cs.reduce((a, c) => a + (c.por_tema[i].env ? c.por_tema[i].n : 0), 0), bien = cs.reduce((a, c) => a + (c.por_tema[i].env ? c.por_tema[i].c : 0), 0);
     const p = pct(comp, tot);
-    return `<div class="fila"><span class="nombre">${esc(tm.nombre)}${tm.ciudad ? ` <span class="muted small">· ${esc(tm.ciudad)}</span>` : ''}</span><div class="pista" role="img" aria-label="${p}% lo enviaron"><i style="width:${p}%"></i></div><b>${p}%</b>
+    return `<div class="fila"><span class="nombre">${esc(tm.nombre)}</span><div class="pista" role="img" aria-label="${p}% lo enviaron"><i style="width:${p}%"></i></div><b>${p}%</b>
       <span class="det">${comp} de ${tot} lo enviaron · ${resp ? pct(bien, resp) + '% de aciertos' : 'sin envíos aún'}</span></div>`;
   }).join('');
 
@@ -384,9 +384,9 @@ function pintarTabla() {
   const max = 500;
   $('conteo').textContent = `${lista.length} colaboradores` + (lista.length > max ? `. Se muestran los primeros ${max}; usa el buscador o descarga el Excel.` : '');
   const cab = `<thead><tr><th>Documento</th><th>Nombre</th><th>Área / servicio</th><th>Sede</th><th>Datos</th><th>Estado</th><th class="num">Respondidas</th><th class="num">Temas enviados</th><th class="num">Aprobación</th>
-    ${rep.temas.map((t, i) => `<th title="${esc(t.nombre)}${t.ciudad ? ' (' + esc(t.ciudad) + ')' : ''}" class="num">T${i + 1}</th>`).join('')}<th>Le faltan</th><th>Última respuesta</th></tr></thead>`;
+    ${rep.temas.map((t, i) => `<th title="${esc(t.nombre)}" class="num">T${i + 1}</th>`).join('')}<th>Le faltan</th><th>Última respuesta</th></tr></thead>`;
   const filas = lista.slice(0, max).map((c) => {
-    const pill = c.s.estado === 'Envió los 10 temas' ? 'si' : c.s.estado === 'No ha iniciado' ? 'no' : 'pr';
+    const pill = c.s.estado === 'Envió todos los temas' ? 'si' : c.s.estado === 'No ha iniciado' ? 'no' : 'pr';
     const celdas = c.por_tema.map((t, i) => {
       const k = t.r === 0 ? 0 : t.r < t.n ? 1 : t.c < t.n ? 2 : 3;
       return `<td class="num"><span class="cel c${k}${t.env ? ' env' : ''}" title="${esc(rep.temas[i].nombre)}: ${t.env ? 'enviado' : 'sin enviar'}, ${t.r} de ${t.n} respondidas, ${t.c} correctas">${t.r}${k === 3 ? '✓' : ''}</span></td>`;
@@ -534,7 +534,7 @@ async function exportar() {
       const o = {
         Documento: c.documento, Nombre: c.nombre, 'Área': c.area, Cargo: c.cargo, Sede: c.sede, Estado: c.s.estado,
         'Temas enviados': c.s.env, 'Temas sin enviar': c.s.sinEnviar.join(', '),
-        'Fecha en que envió los 10 temas': c.enviado_en ? new Date(c.enviado_en) : '',
+        'Fecha en que envió todos los temas': c.enviado_en ? new Date(c.enviado_en) : '',
         '% aprobación (temas enviados)': c.s.env ? c.s.aprob : '', '% sobre el cuestionario completo': c.s.aprobTotal,
         'Correctas en temas enviados': c.s.envOk, 'Preguntas en temas enviados': c.s.envN,
         'Respuestas correctas': c.s.ok, 'Preguntas respondidas': c.s.r, 'Preguntas totales': c.s.n,
@@ -552,7 +552,7 @@ async function exportar() {
       for (const p of preguntasAct) {
         const r = mias.get(p.id);
         detalle.push({
-          Documento: c.documento, Nombre: c.nombre, 'Área': c.area, Tema: p.tema, Ciudad: p.ciudad || '', 'Código': etiqueta.get(p.id), Pregunta: p.enunciado,
+          Documento: c.documento, Nombre: c.nombre, 'Área': c.area, Tema: p.tema, 'Código': etiqueta.get(p.id), Pregunta: p.enunciado,
           'Respuesta dada': r ? `${L[r.o]}) ${p.opciones[r.o] ?? ''}` : '', 'Respuesta correcta': `${L[p.correcta]}) ${p.opciones[p.correcta]}`,
           Resultado: !r ? 'Sin responder' : r.ok ? 'Correcta' : 'Incorrecta',
         });
@@ -562,14 +562,14 @@ async function exportar() {
     const porTema = rep.temas.map((tm, i) => {
       const cs = rep.colaboradores, comp = cs.filter((c) => c.por_tema[i].r >= c.por_tema[i].n).length, env = cs.filter((c) => c.por_tema[i].env);
       const resp = env.reduce((a, c) => a + c.por_tema[i].n, 0), bien = env.reduce((a, c) => a + c.por_tema[i].c, 0);
-      return { Tema: tm.nombre, Ciudad: tm.ciudad || '', 'Colaboradores que lo enviaron': env.length, 'Respondieron todo sin enviar': comp - env.length,
+      return { Tema: tm.nombre, 'Colaboradores que lo enviaron': env.length, 'Respondieron todo sin enviar': comp - env.length,
         'Total colaboradores': cs.length, '% cobertura (enviado)': pct(env.length, cs.length), '% aciertos (enviados)': pct(bien, resp) };
     });
 
     const porPregunta = preguntasAct.map((p) => {
       let resp = 0, bien = 0;
       for (const m of porColab.values()) { const r = m.get(p.id); if (r) { resp++; if (r.ok) bien++; } }
-      return { 'Código': etiqueta.get(p.id), Tema: p.tema, Ciudad: p.ciudad || '', Pregunta: p.enunciado, 'Respuesta correcta': `${L[p.correcta]}) ${p.opciones[p.correcta]}`,
+      return { 'Código': etiqueta.get(p.id), Tema: p.tema, Pregunta: p.enunciado, 'Respuesta correcta': `${L[p.correcta]}) ${p.opciones[p.correcta]}`,
         Respondieron: resp, Acertaron: bien, Fallaron: resp - bien, '% aciertos': pct(bien, resp) };
     });
 
@@ -639,7 +639,7 @@ async function pintarPreguntas() {
   try { preguntasAct = (await api('/api/admin/preguntas')).preguntas; } catch { return; }
   let tema = '', k = 0;
   $('lista-p').innerHTML = preguntasAct.map((p) => {
-    const h = p.tema !== tema ? `<h3>${esc(p.tema)}${p.ciudad ? ` <span class="muted small">· ${esc(p.ciudad)}</span>` : ''}</h3>` : '';
+    const h = p.tema !== tema ? `<h3>${esc(p.tema)}</h3>` : '';
     if (p.tema !== tema) k = 0;
     tema = p.tema; k++;
     return h + `<p><b>${k}. ${esc(p.enunciado)}</b><br>${p.opciones.map((o, i) => i === p.correcta
@@ -648,7 +648,7 @@ async function pintarPreguntas() {
 }
 $('b-desc-p').onclick = () => {
   const wb = XLSX.utils.book_new();
-  const filas = preguntasAct.map((p) => ({ tema: p.tema, ciudad: p.ciudad || '', pregunta: p.enunciado, opcion_a: p.opciones[0] || '', opcion_b: p.opciones[1] || '', opcion_c: p.opciones[2] || '', opcion_d: p.opciones[3] || '', correcta: 'ABCDEFGH'[p.correcta] }));
+  const filas = preguntasAct.map((p) => ({ tema: p.tema, pregunta: p.enunciado, opcion_a: p.opciones[0] || '', opcion_b: p.opciones[1] || '', opcion_c: p.opciones[2] || '', opcion_d: p.opciones[3] || '', correcta: 'ABCDEFGH'[p.correcta] }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Preguntas');
   XLSX.writeFile(wb, 'preguntas-feria-salud.xlsx');
 };
@@ -658,7 +658,7 @@ $('file-p').onchange = async (ev) => {
   try {
     const filas = await leerHoja(f);
     filasP = filas.filter((x) => x.tema || x.pregunta).map((x) => ({
-      tema: x.tema, ciudad: x.ciudad || '', enunciado: x.pregunta,
+      tema: x.tema, enunciado: x.pregunta,
       opciones: ['opcion_a', 'opcion_b', 'opcion_c', 'opcion_d', 'opcion_e'].map((k) => x[k]).filter(Boolean),
       correcta: 'ABCDE'.indexOf((x.correcta || '').toUpperCase().trim()),
     }));
@@ -704,12 +704,12 @@ $('f-clave').onsubmit = async (ev) => {
 const TABLAS_BI = [
   ['resumen_tema', 'Por tema: cuántos lo empezaron y lo enviaron, % de cobertura, aciertos, % de aprobación y ranking del más visto', 'Temas más vistos y aprobación por tema'],
   ['resumen_pregunta', 'Por pregunta: respondieron, correctas, incorrectas, % de acierto, cuántos eligieron A/B/C/D y el error más común', 'Preguntas más falladas'],
-  ['resultado_colaborador', 'Por colaborador: estado, temas enviados, % de aprobación (sobre lo enviado y sobre las 30)', 'Aprobación por colaborador, ranking'],
-  ['resultado_tema', 'Por colaborador y tema (10 filas por persona): respondidas, correctas, enviado, %', 'Qué temas vio y le faltaron a cada uno'],
+  ['resultado_colaborador', 'Por colaborador: estado, temas enviados, % de aprobación (sobre lo enviado y sobre el total)', 'Aprobación por colaborador, ranking'],
+  ['resultado_tema', 'Por colaborador y tema (una fila por persona y tema): respondidas, correctas, enviado, %', 'Qué temas vio y le faltaron a cada uno'],
   ['resumen_area', 'Por área o servicio: colaboradores, participación, % que completó y % de aprobación', 'Comparar servicios'],
   ['resumen_sede', 'Por sede: colaboradores, participación, % que completó y % de aprobación', 'Comparar sedes'],
   ['avance_diario', 'Por día (hora Colombia): respuestas, temas enviados, personas activas', 'Cómo avanzó la feria día a día'],
-  ['temas', 'Los temas con su ciudad', 'Tabla de dimensión'],
+  ['temas', 'Los temas de la feria', 'Tabla de dimensión'],
   ['preguntas', 'Las preguntas con sus opciones y la respuesta correcta', 'Tabla de dimensión'],
   ['colaboradores', 'Datos actualizados de cada colaborador: nombres, apellidos, celular, cargo, servicio, sede, cumpleaños, autorización y fechas', 'Tabla de dimensión, base de datos actualizada'],
   ['datos_colaboradores', 'Identificación, nombres, apellidos, celular, cumpleaños, cargo, servicio, sede y autorización de cada persona', 'Base de datos actualizada de colaboradores'],

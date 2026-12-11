@@ -57,9 +57,8 @@ async function config(env) {
 // ---------------------------------------------------------------- colaborador
 
 // Versión del aviso de privacidad. Si cambia el texto de /privacidad.html, súbela: a todos se les vuelve a pedir la autorización.
-const AVISO_VERSION = '2026-11-v1';
+const AVISO_VERSION = '2026-12-v2';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIAS_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 // "pedro ramírez" o "PEDRO RAMÍREZ" → "Pedro Ramírez"; respeta lo que la persona escribió con mayúsculas mixtas
 function nombrePropio(v) {
@@ -75,59 +74,17 @@ function textoCatalogo(v) {
   if (!t) return '';
   return t === t.toLowerCase() || t === t.toUpperCase() ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : t;
 }
-const perfilCompleto = (c) => !!(c && c.nombres && c.apellidos && c.celular && c.cargo && c.servicio && c.sede && c.cumple_mes && c.cumple_dia);
-const autorizacionVigente = (c) => !!(c && c.autorizacion_version === AVISO_VERSION);
-
-// Valida los datos del formulario. Si el colaborador ya tiene celular o cumpleaños, puede dejarlos vacíos para conservarlos.
-function validarDatos(d, previo) {
-  const nombres = nombrePropio(d.nombres), apellidos = nombrePropio(d.apellidos);
-  const LETRAS = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/;
-  if (nombres.length < 2 || nombres.length > 60 || !LETRAS.test(nombres)) throw new HttpError(400, 'DATOS:nombres', 'Escribe tus nombres, solo con letras.');
-  if (apellidos.length < 2 || apellidos.length > 60 || !LETRAS.test(apellidos)) throw new HttpError(400, 'DATOS:apellidos', 'Escribe tus apellidos, solo con letras.');
-  let cel = limpiar(d.celular).replace(/[\s().-]/g, '').replace(/^\+?57(?=3\d{9}$)/, '');
-  if (!cel && previo?.celular) cel = previo.celular;
-  if (!/^3\d{9}$/.test(cel)) throw new HttpError(400, 'DATOS:celular', 'Escribe un celular de 10 dígitos que empiece por 3.');
-  const cargo = textoCatalogo(d.cargo), servicio = textoCatalogo(d.servicio), sede = textoCatalogo(d.sede);
-  if (cargo.length < 2 || cargo.length > 80) throw new HttpError(400, 'DATOS:cargo', 'Escribe tu cargo.');
-  if (servicio.length < 2 || servicio.length > 80) throw new HttpError(400, 'DATOS:servicio', 'Escribe el servicio en el que trabajas.');
-  if (sede.length < 2 || sede.length > 80) throw new HttpError(400, 'DATOS:sede', 'Escribe tu sede.');
-  let mes = Number(d.cumple_mes) || 0, dia = Number(d.cumple_dia) || 0;
-  if (!mes && !dia && previo?.cumple_mes) { mes = previo.cumple_mes; dia = previo.cumple_dia; }
-  if (!(mes >= 1 && mes <= 12) || !(dia >= 1 && dia <= DIAS_MES[mes - 1])) throw new HttpError(400, 'DATOS:cumple', 'Elige el día y el mes de tu cumpleaños.');
-  return { nombres, apellidos, celular: cel, cargo, servicio, sede, cumple_mes: mes, cumple_dia: dia };
-}
-
-// Lo que se muestra para revisar. Celular y cumpleaños nunca se devuelven completos: solo se indica que existen.
-async function opcionesPerfil(env) {
-  const cat = await env.DB.prepare(
-    `SELECT 'cargo' AS k, cargo AS v, COUNT(*) AS n FROM colaboradores WHERE cargo IS NOT NULL GROUP BY cargo
-     UNION ALL SELECT 'servicio', servicio, COUNT(*) FROM colaboradores WHERE servicio IS NOT NULL GROUP BY servicio
-     UNION ALL SELECT 'sede', sede, COUNT(*) FROM colaboradores WHERE sede IS NOT NULL GROUP BY sede
-     ORDER BY 3 DESC LIMIT 300`
+// Lista de servicios ya escritos por otros (no son datos personales), para sugerir y no duplicar "urgencias" / "Urgencias"
+async function opcionesServicio(env) {
+  const r = await env.DB.prepare(
+    'SELECT servicio AS v, COUNT(*) AS n FROM colaboradores WHERE servicio IS NOT NULL GROUP BY servicio ORDER BY 2 DESC LIMIT 300'
   ).all();
-  const opciones = { cargo: [], servicio: [], sede: [] };
-  for (const r of cat.results) opciones[r.k].push(r.v);
-  return opciones;
+  return r.results.map((x) => x.v);
 }
-// Catálogo público de cargos, servicios y sedes ya escritos (no son datos personales) y versión vigente del aviso
 async function opciones(req, env) {
-  return json({ opciones: await opcionesPerfil(env), aviso_version: AVISO_VERSION });
+  return json({ opciones: { servicio: await opcionesServicio(env) }, aviso_version: AVISO_VERSION });
 }
 
-async function perfilParaRevisar(env, c) {
-  const [nom, ape] = c?.nombres ? [c.nombres, c.apellidos] : partirNombre(c?.nombre || '');
-  const opciones = await opcionesPerfil(env);
-  return {
-    perfil: {
-      nombres: nom || '', apellidos: ape || '', cargo: c?.cargo || '', servicio: c?.servicio || c?.area || '', sede: c?.sede || '',
-      celular_final: c?.celular ? c.celular.slice(-3) : null,
-      tiene_cumple: !!c?.cumple_mes,
-    },
-    opciones,
-    aviso_version: AVISO_VERSION,
-    autorizo_antes: !!c?.autorizacion_version,
-  };
-}
 // "María Fernanda López Ruiz" → ["María Fernanda", "López Ruiz"] (supuesto colombiano: dos apellidos al final)
 function partirNombre(n) {
   const p = limpiar(n).split(/\s+/).filter(Boolean);
@@ -137,49 +94,42 @@ function partirNombre(n) {
   return [p.slice(0, -2).join(' '), p.slice(-2).join(' ')];
 }
 
-async function guardarDatos(env, req, colabId, datos) {
-  const t = ahora();
-  await env.DB.batch([
-    env.DB.prepare(
-      `UPDATE colaboradores SET nombres = ?, apellidos = ?, nombre = ?, celular = ?, cargo = ?, servicio = ?, area = ?, sede = ?,
-              cumple_mes = ?, cumple_dia = ?, datos_actualizados = ?, autorizacion_version = ?, autorizacion_fecha = ? WHERE id = ?`
-    ).bind(datos.nombres, datos.apellidos, `${datos.nombres} ${datos.apellidos}`, datos.celular, datos.cargo, datos.servicio, datos.servicio, datos.sede,
-      datos.cumple_mes, datos.cumple_dia, t, AVISO_VERSION, t, colabId),
-    env.DB.prepare('INSERT INTO autorizaciones (colaborador_id, version, aceptada_en, ip, user_agent) VALUES (?, ?, ?, ?, ?)')
-      .bind(colabId, AVISO_VERSION, t, req.headers.get('cf-connecting-ip') || null, (req.headers.get('user-agent') || '').slice(0, 250) || null),
-  ]);
-}
-
 function exigirAutorizacion(autorizo, version) {
-  if (autorizo !== true) throw new HttpError(400, 'AUTORIZACION', 'Para guardar tus datos necesitamos tu autorización. Marca la casilla después de leer el aviso.');
+  if (autorizo !== true) throw new HttpError(400, 'AUTORIZACION', 'Para registrarte necesitamos tu autorización. Marca la casilla para continuar.');
   if (version !== AVISO_VERSION) throw new HttpError(409, 'AVISO_CAMBIO', 'El aviso de privacidad cambió. Recarga la página para leer la versión vigente.');
 }
 
-// Ingreso en dos pasos:
-//  1) {documento} → si ya tiene sus datos al día y autorizó la versión vigente, entra; si no, devuelve {requiere: 'datos'}.
-//  2) {documento, datos, autorizo, version} → guarda los datos, registra la autorización y entra.
+// Ingreso:
+//  - Cédula ya registrada → entra a SU mismo ticket (retoma donde iba; lo enviado no se puede repetir). No se crea otro registro.
+//  - Cédula nueva → se registra con nombre completo, servicio y autorización de tratamiento de datos.
 async function ingresar(req, env) {
-  const { documento, datos, autorizo, version } = await leerJson(req);
+  const { documento, nombre, servicio, autorizo, version } = await leerJson(req);
   const doc = limpiarDoc(documento);
   if (!doc) throw new HttpError(400, 'DATOS:documento', 'Escribe tu número de identificación.');
   if (!/^[0-9A-Za-z]{3,20}$/.test(doc)) throw new HttpError(400, 'DATOS:documento', 'El número de identificación solo puede tener números o letras, entre 3 y 20 caracteres.');
   let c = await env.DB.prepare('SELECT * FROM colaboradores WHERE documento = ?').bind(doc).first();
-  if (!datos) {
-    if (perfilCompleto(c) && autorizacionVigente(c)) return iniciarSesion(env, c);
-    return json({ requiere: 'datos', registrado: !!c, ...(await perfilParaRevisar(env, c)) });
+  if (c) return iniciarSesion(env, c, true);
+  if (!limpiar(nombre) && !limpiar(servicio)) return json({ requiere: 'datos' });
+  const nom = nombrePropio(nombre);
+  if (nom.length > 120 || nom.split(' ').length < 2 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/.test(nom)) {
+    throw new HttpError(400, 'DATOS:nombre', 'Escribe tu nombre completo (nombres y apellidos), solo con letras.');
   }
-  const limpios = validarDatos(datos, c);
+  const serv = textoCatalogo(servicio);
+  if (serv.length < 2 || serv.length > 80) throw new HttpError(400, 'DATOS:servicio', 'Escribe el servicio al que perteneces.');
   exigirAutorizacion(autorizo, version);
-  if (!c) {
-    await env.DB.prepare("INSERT OR IGNORE INTO colaboradores (documento, nombre, pin_salt, pin_hash) VALUES (?, ?, '', '')")
-      .bind(doc, `${limpios.nombres} ${limpios.apellidos}`).run();
-    c = await env.DB.prepare('SELECT * FROM colaboradores WHERE documento = ?').bind(doc).first();
-  }
-  await guardarDatos(env, req, c.id, limpios);
-  return iniciarSesion(env, { id: c.id, nombre: `${limpios.nombres} ${limpios.apellidos}`, nombres: limpios.nombres });
+  const [nombres, apellidos] = partirNombre(nom);
+  const t = ahora();
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO colaboradores (documento, nombre, nombres, apellidos, servicio, area, pin_salt, pin_hash, autorizacion_version, autorizacion_fecha)
+     VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?)`
+  ).bind(doc, nom, nombres, apellidos, serv, serv, AVISO_VERSION, t).run();
+  c = await env.DB.prepare('SELECT * FROM colaboradores WHERE documento = ?').bind(doc).first();
+  await env.DB.prepare('INSERT INTO autorizaciones (colaborador_id, version, aceptada_en, ip, user_agent) VALUES (?, ?, ?, ?, ?)')
+    .bind(c.id, AVISO_VERSION, t, req.headers.get('cf-connecting-ip') || null, (req.headers.get('user-agent') || '').slice(0, 250) || null).run();
+  return iniciarSesion(env, c);
 }
 
-async function iniciarSesion(env, c) {
+async function iniciarSesion(env, c, yaRegistrado = false) {
   const token = aleatorioHex(24);
   await env.DB.batch([
     env.DB.prepare('UPDATE colaboradores SET ultimo_ingreso = ? WHERE id = ?').bind(ahora(), c.id),
@@ -187,19 +137,7 @@ async function iniciarSesion(env, c) {
     env.DB.prepare('INSERT INTO sesiones (token, colaborador_id, es_admin, expira) VALUES (?, ?, 0, ?)')
       .bind(token, c.id, masMs(SESION_COLAB_DIAS * 864e5)),
   ]);
-  return json({ token, nombre: c.nombre, nombres: c.nombres || c.nombre.split(' ')[0] });
-}
-
-// Revisar y actualizar mis datos desde dentro de la app
-async function misDatos(req, env) {
-  const s = await sesion(req, env);
-  const c = await env.DB.prepare('SELECT * FROM colaboradores WHERE id = ?').bind(s.colaborador_id).first();
-  if (req.method === 'GET') return json({ documento: c.documento, ...(await perfilParaRevisar(env, c)) });
-  const { datos, autorizo, version } = await leerJson(req);
-  const limpios = validarDatos(datos || {}, c);
-  exigirAutorizacion(autorizo, version);
-  await guardarDatos(env, req, c.id, limpios);
-  return json({ ok: true, nombre: `${limpios.nombres} ${limpios.apellidos}` });
+  return json({ token, nombre: c.nombre, nombres: c.nombres || c.nombre.split(' ')[0], ya_registrado: yaRegistrado });
 }
 
 async function miCuestionario(req, env) {
@@ -414,8 +352,8 @@ async function adminCargarColaboradores(req, env) {
     vistos.add(doc);
     validas++;
     stmts.push(env.DB.prepare(
-      `INSERT INTO colaboradores (documento, nombre, area, pin_salt, pin_hash) VALUES (?, ?, ?, '', '')
-       ON CONFLICT (documento) DO UPDATE SET nombre = excluded.nombre, area = excluded.area`
+      `INSERT INTO colaboradores (documento, nombre, area, servicio, pin_salt, pin_hash) VALUES (?1, ?2, ?3, ?3, '', '')
+       ON CONFLICT (documento) DO UPDATE SET nombre = excluded.nombre, area = excluded.area, servicio = excluded.servicio`
     ).bind(doc, nombre, area));
   }
   const antes = (await env.DB.prepare('SELECT COUNT(*) AS n FROM colaboradores').first()).n;
@@ -439,12 +377,12 @@ async function adminGuardarColaborador(req, env) {
   const otro = await env.DB.prepare('SELECT documento FROM colaboradores WHERE documento = ?').bind(doc).first();
   if (anterior) {
     if (otro && doc !== anterior) throw new HttpError(409, 'DUPLICADO', `Ya existe otro colaborador con el documento ${doc}.`);
-    const r = await env.DB.prepare('UPDATE colaboradores SET documento = ?, nombre = ?, area = ? WHERE documento = ?').bind(doc, nom, ar, anterior).run();
+    const r = await env.DB.prepare('UPDATE colaboradores SET documento = ?1, nombre = ?2, area = ?3, servicio = ?3 WHERE documento = ?4').bind(doc, nom, ar, anterior).run();
     if (!r.meta.changes) throw new HttpError(404, 'NO_EXISTE', 'Ese colaborador ya no existe. Actualiza la página.');
     return json({ ok: true, accion: 'editado' });
   }
   if (otro) throw new HttpError(409, 'DUPLICADO', `Ya existe un colaborador con el documento ${doc}.`);
-  await env.DB.prepare("INSERT INTO colaboradores (documento, nombre, area, pin_salt, pin_hash) VALUES (?, ?, ?, '', '')").bind(doc, nom, ar).run();
+  await env.DB.prepare("INSERT INTO colaboradores (documento, nombre, area, servicio, pin_salt, pin_hash) VALUES (?1, ?2, ?3, ?3, '', '')").bind(doc, nom, ar).run();
   return json({ ok: true, accion: 'creado' });
 }
 
@@ -898,9 +836,7 @@ async function adminQuitarClaveBI(req, env) {
 
 const rutas = {
   'POST /api/ingresar': ingresar,
-  'GET /api/mis-datos': misDatos,
   'GET /api/opciones': opciones,
-  'POST /api/mis-datos': misDatos,
   'GET /api/cuestionario': miCuestionario,
   'POST /api/respuesta': guardarRespuesta,
   'POST /api/salir': salir,

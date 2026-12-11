@@ -44,41 +44,22 @@
       </div>
       <div class="encabezado"><b>Ticket</b><span>Feria de la Salud</span></div>
       <h2 id="libro-titulo">Tus datos</h2>
-      <p class="bajada" id="libro-bajada">Completa tus datos para abrir tu ticket. Si ya empezaste, sigues donde quedaste.</p>
+      <p class="bajada" id="libro-bajada">Regístrate para abrir tu ticket. Si ya te registraste, escribe solo tu número y sigues donde quedaste.</p>
       <form id="f-datos" novalidate>
+        <div><label class="campo" for="d-nombre">Nombre completo</label><input id="d-nombre" autocomplete="name" autocapitalize="words" maxlength="120" placeholder="Nombres y apellidos"></div>
         <div>
           <label class="campo" for="d-doc">Número de identificación</label>
           <input id="d-doc" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="Ej: 1020304050" aria-describedby="d-doc-ayuda">
-          <small class="ayuda" id="d-doc-ayuda">¿Ya llenaste tus datos antes? Con tu número basta para entrar.</small>
+          <small class="ayuda" id="d-doc-ayuda">Cada número participa una sola vez.</small>
         </div>
-        <div class="dos">
-          <div><label class="campo" for="d-nombres">Nombres</label><input id="d-nombres" autocomplete="given-name" autocapitalize="words" maxlength="60"></div>
-          <div><label class="campo" for="d-apellidos">Apellidos</label><input id="d-apellidos" autocomplete="family-name" autocapitalize="words" maxlength="60"></div>
-        </div>
-        <div class="dos">
-          <div><label class="campo" for="d-celular">Número de celular</label><input id="d-celular" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="16" placeholder="Ej: 3001234567" aria-describedby="d-celular-ayuda"><small class="ayuda" id="d-celular-ayuda"></small></div>
-          <fieldset class="cumple">
-            <legend class="campo">Cumpleaños</legend>
-            <div class="cumple-sel">
-              <select id="d-dia" aria-label="Día de tu cumpleaños"></select>
-              <select id="d-mes" aria-label="Mes de tu cumpleaños"></select>
-            </div>
-            <small class="ayuda" id="d-cumple-ayuda">Solo día y mes.</small>
-          </fieldset>
-        </div>
-        <div><label class="campo" for="d-cargo">Cargo</label><input id="d-cargo" list="l-cargo" autocomplete="organization-title" maxlength="80" placeholder="Ej: Auxiliar de enfermería"><datalist id="l-cargo"></datalist></div>
-        <div class="dos">
-          <div><label class="campo" for="d-servicio">Servicio</label><input id="d-servicio" list="l-servicio" autocomplete="off" maxlength="80" placeholder="Ej: Urgencias"><datalist id="l-servicio"></datalist></div>
-          <div><label class="campo" for="d-sede">Sede</label><input id="d-sede" list="l-sede" autocomplete="off" maxlength="80" placeholder="Ej: Sede principal"><datalist id="l-sede"></datalist></div>
-        </div>
+        <div><label class="campo" for="d-servicio">Servicio al que perteneces</label><input id="d-servicio" list="l-servicio" autocomplete="off" maxlength="80" placeholder="Ej: Urgencias"><datalist id="l-servicio"></datalist></div>
         <fieldset class="privacidad">
           <legend>Tratamiento de tus datos personales</legend>
-          <p>Clínica Medical S.A.S. usará tus datos para actualizar la base de colaboradores, registrar tu participación en la feria y contactarte por asuntos institucionales. No los vende ni los cede, y puedes corregirlos o pedir que se borren cuando quieras.</p>
-          <label class="check" for="d-autorizo"><input type="checkbox" id="d-autorizo"><span>Autorizo a Clínica Medical S.A.S. a tratar mis datos personales con esas finalidades, conforme a la Ley 1581 de 2012 y su <a href="https://clinicamedical.dataprotected.co/" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a>.</span></label>
+          <p>Clínica Medical S.A.S. usará tu nombre, número de identificación y servicio solo para registrar tu participación y tus resultados en la Feria de la Salud. No los vende ni los cede.</p>
+          <label class="check" for="d-autorizo"><input type="checkbox" id="d-autorizo"><span>Autorizo a Clínica Medical S.A.S. a tratar estos datos con esa finalidad, conforme a la Ley 1581 de 2012 y su <a href="https://clinicamedical.dataprotected.co/" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a>.</span></label>
         </fieldset>
         <div id="datos-err" class="nota error hidden" role="alert"></div>
-        <button class="btn full" id="b-datos" type="submit">Guardar y abrir mi ticket</button>
-        <button class="btn sec full hidden" id="b-datos-volver" type="button">Volver a mi ticket sin cambios</button>
+        <button class="btn full" id="b-datos" type="submit">Abrir mi ticket</button>
       </form>
     </div>
   </div>
@@ -91,7 +72,6 @@
       <div class="barra">
         <span class="logo-chip"><img src="/marca/logo.png" alt="Medical"></span>
         <span class="spacer"></span>
-        <button class="btn claro chico" id="b-misdatos" type="button">Mis datos</button>
         <button class="btn claro chico" id="b-salir" type="button">Salir</button>
       </div>
       <div class="titular">
@@ -332,7 +312,7 @@ function consejos() {
   return lista[consejo++ % lista.length];
 }
 $('zg').onclick = () => zg.decir(consejos(), null, 6000);
-$('zl').onclick = () => zl.decir(modoDatos ? 'Tus datos se quedan en Medical. Puedes corregirlos cuando quieras.' : '¡Hola! Soy ZERO. Escribe tu número de identificación para abrir tu ticket.', 'presentando', 6000);
+$('zl').onclick = () => zl.decir('¡Hola! Soy ZERO. Escribe tus datos para abrir tu ticket. Cada número participa una sola vez.', 'presentando', 6000);
 
 // ------------------------------------------------ Sellos
 const TINTAS = ['var(--tinta-sello)', 'var(--tinta-rosa)', 'var(--tinta-verde)'];
@@ -758,97 +738,52 @@ async function cargar() {
   }
 }
 
-// ------------------------------------------------ Ingreso (una sola pantalla) y Mis datos
-let modoDatos = 'ingreso'; // 'ingreso' | 'actualizar'
+// ------------------------------------------------ Ingreso: nombre completo, cédula y servicio
 let avisoVersion = '';
 let opcionesCargadas = false;
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIAS_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const CAMPOS = ['d-nombres', 'd-apellidos', 'd-celular', 'd-cargo', 'd-servicio', 'd-sede'];
+const CAMPOS = ['d-nombre', 'd-servicio'];
 
 function errorDatos(m) { const e = $('datos-err'); e.textContent = m; e.classList.toggle('hidden', !m); }
-function llenarLista(id, xs) { $(id).innerHTML = (xs || []).map((x) => `<option value="${esc(x)}">`).join(''); }
-function ponerOpciones(o) { llenarLista('l-cargo', o.cargo); llenarLista('l-servicio', o.servicio); llenarLista('l-sede', o.sede); }
-
-// Llena el formulario. perfil = null deja todo vacío (ingreso).
-function llenarFormulario(p) {
-  p = p || { nombres: '', apellidos: '', cargo: '', servicio: '', sede: '', celular_final: null, tiene_cumple: false };
-  $('d-nombres').value = p.nombres; $('d-apellidos').value = p.apellidos;
-  $('d-cargo').value = p.cargo; $('d-servicio').value = p.servicio; $('d-sede').value = p.sede;
-  // Celular y cumpleaños guardados no se muestran: solo se avisa que existen, y se conservan si se dejan vacíos
-  $('d-celular').value = '';
-  $('d-celular').placeholder = p.celular_final ? `Termina en ${p.celular_final}` : 'Ej: 3001234567';
-  $('d-celular-ayuda').textContent = p.celular_final ? 'Déjalo vacío si no ha cambiado.' : '';
-  $('d-dia').dataset.guardado = p.tiene_cumple ? '1' : '';
-  $('d-dia').innerHTML = (p.tiene_cumple ? '<option value="">—</option>' : '<option value="">Día</option>') + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
-  $('d-mes').innerHTML = (p.tiene_cumple ? '<option value="">Guardado</option>' : '<option value="">Mes</option>') + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
-  $('d-cumple-ayuda').textContent = p.tiene_cumple ? 'Ya lo tenemos. Cámbialo solo si está mal.' : 'Solo día y mes.';
-  $('d-autorizo').checked = false;
-  errorDatos('');
-}
-
-function modo(m) {
-  modoDatos = m;
-  const act = m === 'actualizar';
-  $('libro').classList.remove('abriendo');
-  $('libro-titulo').textContent = act ? 'Mis datos' : 'Tus datos';
-  $('libro-bajada').textContent = act ? 'Revisa tus datos y corrige lo que haya cambiado.' : 'Completa tus datos para abrir tu ticket. Si ya empezaste, sigues donde quedaste.';
-  $('d-doc').readOnly = act;
-  $('d-doc-ayuda').textContent = act ? 'Tu número de identificación no se puede cambiar aquí.' : '¿Ya llenaste tus datos antes? Con tu número basta para entrar.';
-  $('b-datos').textContent = act ? 'Guardar mis datos' : 'Abrir mi ticket';
-  $('b-datos-volver').classList.toggle('hidden', !act);
-}
 
 async function cargarOpciones() {
   if (opcionesCargadas) return;
-  try { const r = await api('/api/opciones'); ponerOpciones(r.opciones); avisoVersion = r.aviso_version; opcionesCargadas = true; } catch {}
+  try {
+    const r = await api('/api/opciones');
+    $('l-servicio').innerHTML = (r.opciones.servicio || []).map((x) => `<option value="${esc(x)}">`).join('');
+    avisoVersion = r.aviso_version; opcionesCargadas = true;
+  } catch {}
 }
 
 function mostrarIngreso() {
-  modo('ingreso');
-  $('d-doc').value = '';
-  llenarFormulario(null);
+  $('libro').classList.remove('abriendo');
+  for (const id of ['d-doc', ...CAMPOS]) $(id).value = '';
+  $('d-autorizo').checked = false;
+  errorDatos('');
   vista('v-login');
   cargarOpciones();
-  setTimeout(() => zl.decir('¡Hola! Soy ZERO. Llena tus datos y empezamos con los 5 temas.', 'presentando', 0), QUIETO ? 0 : 700);
+  setTimeout(() => zl.decir('¡Hola! Soy ZERO. Regístrate y empezamos con los 5 temas.', 'presentando', 0), QUIETO ? 0 : 700);
 }
-$('d-doc').addEventListener('focus', () => modoDatos === 'ingreso' && zl.decir('Con tu número de identificación guardo tu avance. Si vuelves otro día, sigues donde quedaste.', 'presentando', 0));
+$('d-doc').addEventListener('focus', () => zl.decir('Con tu número de identificación guardo tu avance. Si vuelves otro día, sigues donde quedaste.', 'presentando', 0));
 
-function leerDatos() {
-  return {
-    nombres: $('d-nombres').value, apellidos: $('d-apellidos').value, celular: $('d-celular').value,
-    cargo: $('d-cargo').value, servicio: $('d-servicio').value, sede: $('d-sede').value,
-    cumple_dia: Number($('d-dia').value) || 0, cumple_mes: Number($('d-mes').value) || 0,
-  };
-}
-const soloDocumento = () => CAMPOS.every((id) => !$(id).value.trim()) && !$('d-dia').value && !$('d-mes').value && !$('d-autorizo').checked;
+const soloDocumento = () => CAMPOS.every((id) => !$(id).value.trim()) && !$('d-autorizo').checked;
 
-function revisarDatos(d) {
-  const tieneCel = !!$('d-celular-ayuda').textContent, tieneCumple = !!$('d-dia').dataset.guardado;
+function revisarDatos() {
+  const nom = $('d-nombre').value.trim().replace(/\s+/g, ' ');
+  if (nom.split(' ').length < 2) return ['d-nombre', 'Escribe tu nombre completo: nombres y apellidos.'];
   if (!$('d-doc').value.trim()) return ['d-doc', 'Escribe tu número de identificación.'];
-  if (d.nombres.trim().length < 2) return ['d-nombres', 'Escribe tus nombres.'];
-  if (d.apellidos.trim().length < 2) return ['d-apellidos', 'Escribe tus apellidos.'];
-  const cel = d.celular.replace(/[\s().-]/g, '').replace(/^\+?57(?=3\d{9}$)/, '');
-  if (!(cel === '' && tieneCel) && !/^3\d{9}$/.test(cel)) return ['d-celular', 'Escribe un celular de 10 dígitos que empiece por 3.'];
-  if (!(!d.cumple_dia && !d.cumple_mes && tieneCumple)) {
-    if (!d.cumple_dia) return ['d-dia', 'Elige el día de tu cumpleaños.'];
-    if (!d.cumple_mes) return ['d-mes', 'Elige el mes de tu cumpleaños.'];
-    if (d.cumple_dia > DIAS_MES[d.cumple_mes - 1]) return ['d-dia', `${MESES[d.cumple_mes - 1][0].toUpperCase() + MESES[d.cumple_mes - 1].slice(1)} no tiene ${d.cumple_dia} días.`];
-  }
-  if (d.cargo.trim().length < 2) return ['d-cargo', 'Escribe tu cargo.'];
-  if (d.servicio.trim().length < 2) return ['d-servicio', 'Escribe el servicio en el que trabajas.'];
-  if (d.sede.trim().length < 2) return ['d-sede', 'Escribe tu sede.'];
-  if (!$('d-autorizo').checked) return ['d-autorizo', 'Para guardar tus datos necesitamos tu autorización. Marca la casilla para continuar.'];
+  if ($('d-servicio').value.trim().length < 2) return ['d-servicio', 'Escribe el servicio al que perteneces.'];
+  if (!$('d-autorizo').checked) return ['d-autorizo', 'Para registrarte necesitamos tu autorización. Marca la casilla para continuar.'];
   return null;
 }
-const CAMPO_ERR = { nombres: 'd-nombres', apellidos: 'd-apellidos', celular: 'd-celular', cargo: 'd-cargo', servicio: 'd-servicio', sede: 'd-sede', cumple: 'd-dia', documento: 'd-doc' };
+const CAMPO_ERR = { nombre: 'd-nombre', servicio: 'd-servicio', documento: 'd-doc' };
 
 async function entrarCon(r, doc) {
   if (ls.get('fs_dueno') !== doc) { pendientes = {}; ls.del(LS_PEND); } // pendientes de otra persona en este equipo
   ls.set('fs_dueno', doc);
   token = r.token; ls.set(LS_TOKEN, token);
-  zl.decir(`¡Bienvenido, ${r.nombres || r.nombre.split(' ')[0]}! Vamos.`, 'celebrando', 0);
-  if (!QUIETO) { $('libro').classList.add('abriendo'); await pausa(520); }
+  const nom = r.nombres || r.nombre.split(' ')[0];
+  zl.decir(r.ya_registrado ? `¡Hola de nuevo, ${nom}! Sigues con tu mismo ticket.` : `¡Bienvenido, ${nom}! Vamos.`, 'celebrando', 0);
+  if (!QUIETO) { $('libro').classList.add('abriendo'); await pausa(r.ya_registrado ? 900 : 520); }
   await cargar();
 }
 
@@ -857,51 +792,25 @@ $('f-datos').onsubmit = async (ev) => {
   const doc = $('d-doc').value.trim().replace(/[.,\s-]/g, '');
   const b = $('b-datos'), txt = b.textContent;
   errorDatos('');
-  // Quien ya tiene sus datos al día puede entrar solo con su número
-  if (modoDatos === 'ingreso' && doc && soloDocumento()) {
-    b.disabled = true; b.textContent = 'Abriendo…';
-    try {
-      const r = await api('/api/ingresar', { documento: doc });
-      if (r.token) return await entrarCon(r, doc);
-      errorDatos(r.registrado ? 'Necesitamos actualizar tus datos: complétalos y autoriza su uso para entrar.' : 'Es tu primera vez: completa tus datos y autoriza su uso para entrar.');
-      zl.decir('Completa tus datos y entramos.', 'brazos', 0);
-      $('d-nombres').focus();
-    } catch (e) { errorDatos(e.message); zl.decir('Mmm, revisa ese dato.', 'brazos', 0); $('d-doc').focus(); }
-    finally { b.disabled = false; b.textContent = txt; }
-    return;
+  const corto = !!doc && soloDocumento();
+  if (!corto) {
+    const mal = revisarDatos();
+    if (mal) { errorDatos(mal[1]); zl.decir(mal[0] === 'd-autorizo' ? 'Sin tu autorización no puedo registrarte.' : 'Revisa ese dato, por favor.', 'brazos', 0); $(mal[0]).focus(); return; }
   }
-  const d = leerDatos();
-  const mal = revisarDatos(d);
-  if (mal) { errorDatos(mal[1]); zl.decir(mal[0] === 'd-autorizo' ? 'Sin tu autorización no puedo guardar tus datos.' : 'Revisa ese dato, por favor.', 'brazos', 0); $(mal[0]).focus(); return; }
-  b.disabled = true; b.textContent = 'Guardando…';
+  b.disabled = true; b.textContent = 'Abriendo…';
   try {
     if (!avisoVersion) await cargarOpciones();
-    if (modoDatos === 'ingreso') {
-      const r = await api('/api/ingresar', { documento: doc, datos: d, autorizo: true, version: avisoVersion });
-      await entrarCon(r, doc);
-    } else {
-      const r = await api('/api/mis-datos', { datos: d, autorizo: true, version: avisoVersion });
-      if (datos) datos.nombre = r.nombre;
-      irAlPasaporte();
-      zg.decir('¡Listo! Tus datos quedaron actualizados.', 'ok', 4000);
-    }
+    const r = await api('/api/ingresar', corto ? { documento: doc }
+      : { documento: doc, nombre: $('d-nombre').value, servicio: $('d-servicio').value, autorizo: true, version: avisoVersion });
+    if (r.token) return await entrarCon(r, doc);
+    errorDatos('Ese número aún no está registrado. Escribe tu nombre completo y tu servicio, y autoriza el uso de tus datos.');
+    zl.decir('Es tu primera vez: regístrate y entramos.', 'brazos', 0);
+    $('d-nombre').focus();
   } catch (e) {
-    if (e.status === 401) return sesionVencida();
     errorDatos(e.message); zl.decir('Mmm, revisa ese dato.', 'brazos', 0);
     const campo = CAMPO_ERR[(e.codigo || '').split(':')[1]] || (e.codigo === 'AUTORIZACION' ? 'd-autorizo' : null);
     if (campo) $(campo).focus();
   } finally { b.disabled = false; b.textContent = txt; }
-};
-$('b-datos-volver').onclick = () => irAlPasaporte();
-$('b-misdatos').onclick = async () => {
-  const b = $('b-misdatos'); b.disabled = true;
-  try {
-    const r = await api('/api/mis-datos');
-    avisoVersion = r.aviso_version; ponerOpciones(r.opciones);
-    modo('actualizar'); $('d-doc').value = r.documento; llenarFormulario(r.perfil); vista('v-login');
-    zl.decir('Corrige lo que haya cambiado. Lo demás déjalo igual.', 'portatil', 0);
-  } catch (e) { if (e.status === 401) return sesionVencida(); zg.decir('No pude abrir tus datos. Revisa tu conexión.', 'brazos', 4000); }
-  finally { b.disabled = false; }
 };
 $('b-salir2').onclick = () => $('b-salir').onclick();
 $('b-salir').onclick = async () => {

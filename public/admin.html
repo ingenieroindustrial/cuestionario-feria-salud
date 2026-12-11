@@ -52,7 +52,6 @@
       <nav class="pestanas" role="tablist" id="tabs">
         <button role="tab" data-t="avance" aria-selected="true">Avance</button>
         <button role="tab" data-t="colab" aria-selected="false">Colaboradores</button>
-        <button role="tab" data-t="datos" aria-selected="false">Datos actualizados</button>
         <button role="tab" data-t="preg" aria-selected="false">Preguntas</button>
         <button role="tab" data-t="bi" aria-selected="false">Power BI</button>
         <button role="tab" data-t="conf" aria-selected="false">Configuración</button>
@@ -79,12 +78,12 @@
           </button>
         </div>
         <div class="filtros">
-          <input id="buscar" type="search" placeholder="Buscar por nombre, documento o área" aria-label="Buscar colaborador">
+          <input id="buscar" type="search" placeholder="Buscar por nombre, documento o servicio" aria-label="Buscar colaborador">
           <select id="f-estado" aria-label="Filtrar por estado">
             <option value="">Todos los estados</option>
             <option>No ha iniciado</option><option>En progreso</option><option>Envió algunos temas</option><option>Envió todos los temas</option>
           </select>
-          <select id="f-area" aria-label="Filtrar por área"><option value="">Todas las áreas</option></select>
+          <select id="f-area" aria-label="Filtrar por servicio"><option value="">Todos los servicios</option></select>
         </div>
         <div class="leyenda">
           <span>Cada columna T es un tema:</span>
@@ -96,30 +95,6 @@
         </div>
         <div class="muted small" id="conteo"></div>
         <div class="tabla"><table id="tabla"></table></div>
-      </div>
-    </section>
-
-    <!-- ---------- DATOS ACTUALIZADOS ---------- -->
-    <section data-p="datos" class="stack hidden">
-      <div class="panel">
-        <div class="panel-cab">
-          <h2>Datos actualizados de colaboradores</h2>
-          <button class="btn" id="b-export-datos" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
-            Descargar Excel
-          </button>
-        </div>
-        <p class="muted" id="datos-resumen"></p>
-        <div class="row">
-          <input id="buscar-d" type="search" placeholder="Buscar por nombre, identificación, cargo, servicio o sede" aria-label="Buscar en los datos" style="flex:2;min-width:220px">
-          <select id="f-datos" aria-label="Filtrar por estado de los datos" style="flex:1;min-width:180px">
-            <option value="">Todos</option><option value="si">Datos al día</option><option value="no">Pendientes de actualizar</option>
-          </select>
-          <select id="f-sede" aria-label="Filtrar por sede" style="flex:1;min-width:160px"></select>
-        </div>
-        <p class="small muted" id="conteo-d"></p>
-        <div class="tabla"><table id="tabla-d"></table></div>
-        <p class="small muted">Contienen datos personales: compártelos solo con quien los necesite para las finalidades autorizadas.</p>
       </div>
     </section>
 
@@ -135,7 +110,7 @@
           </button>
         </div>
         <div id="caja-excel" class="archivo stack hidden">
-          <p>Sube un archivo con las columnas <b>documento</b>, <b>nombre</b> y <b>area</b>. Si un documento ya existe, se actualizan su nombre y su área; sus respuestas se conservan.</p>
+          <p>Sube un archivo con las columnas <b>documento</b>, <b>nombre</b> y <b>area</b> (el servicio). Si un documento ya existe, se actualizan su nombre y su servicio; sus respuestas se conservan.</p>
           <div class="row">
             <input type="file" id="file-c" accept=".xlsx,.xls,.csv" aria-label="Archivo de colaboradores" style="flex:1;min-width:220px">
             <button class="btn fantasma" id="b-plantilla-c" type="button">Descargar plantilla</button>
@@ -146,7 +121,7 @@
         </div>
         <div id="c-ok" class="nota exito hidden" role="status"></div>
         <div id="c-fallo" class="nota error hidden" role="alert"></div>
-        <input id="buscar-c" type="search" placeholder="Buscar por nombre, documento o área" aria-label="Buscar colaborador">
+        <input id="buscar-c" type="search" placeholder="Buscar por nombre, documento o servicio" aria-label="Buscar colaborador">
         <div class="tabla"><table id="tabla-c"></table></div>
         <div id="vacio-c" class="vacio hidden">
           <img src="/marca/mascota-caminando.png" alt="">
@@ -236,7 +211,7 @@
     <h2 id="dlg-colab-t">Agregar colaborador</h2>
     <div><label class="campo" for="fc-doc">Número de documento</label><input id="fc-doc" inputmode="numeric" required autocomplete="off"></div>
     <div><label class="campo" for="fc-nom">Nombre completo</label><input id="fc-nom" required autocomplete="off"></div>
-    <div><label class="campo" for="fc-area">Área</label><input id="fc-area" list="areas" autocomplete="off"><datalist id="areas"></datalist></div>
+    <div><label class="campo" for="fc-area">Servicio</label><input id="fc-area" list="areas" autocomplete="off"><datalist id="areas"></datalist></div>
     <div id="fc-err" class="nota error hidden" role="alert"></div>
     <div class="acciones">
       <button class="btn sec" type="button" id="fc-cancelar">Cancelar</button>
@@ -352,7 +327,6 @@ function pintar() {
     [cuenta('Envió algunos temas'), 'han enviado algunos temas', tot],
     [cuenta('En progreso'), 'respondiendo sin enviar aún', tot],
     [cuenta('No ha iniciado'), 'no han empezado', tot],
-    [cs.filter((c) => c.datos_al_dia).length, 'actualizaron sus datos y autorizaron su uso', tot],
     [(() => { const e = cs.filter((c) => c.s.env); return e.length ? Math.round(e.reduce((a, c) => a + c.s.aprob, 0) / e.length) + '%' : '–'; })(), 'aprobación promedio en temas enviados'],
   ].map(([v, l, d]) => `<div class="indicador"><div class="v">${v}</div><div class="l">${l}${d ? ` <span class="pct">${pct(v, d)}%</span>` : ''}</div></div>`).join('');
 
@@ -366,11 +340,10 @@ function pintar() {
 
   const areas = [...new Set(cs.map((c) => c.area).filter(Boolean))].sort();
   const fa = $('f-area'), prev = fa.value;
-  fa.innerHTML = '<option value="">Todas las áreas</option>' + areas.map((a) => `<option>${esc(a)}</option>`).join('');
+  fa.innerHTML = '<option value="">Todos los servicios</option>' + areas.map((a) => `<option>${esc(a)}</option>`).join('');
   fa.value = prev;
   $('areas').innerHTML = areas.map((a) => `<option value="${esc(a)}">`).join('');
   pintarTabla();
-  pintarDatos();
   pintarColaboradores();
   pintarPreguntas();
   pintarBI();
@@ -383,7 +356,7 @@ function pintarTabla() {
   const lista = rep.colaboradores.filter((c) => (!e || c.s.estado === e) && (!a || c.area === a) && coincide(c, q));
   const max = 500;
   $('conteo').textContent = `${lista.length} colaboradores` + (lista.length > max ? `. Se muestran los primeros ${max}; usa el buscador o descarga el Excel.` : '');
-  const cab = `<thead><tr><th>Documento</th><th>Nombre</th><th>Área / servicio</th><th>Sede</th><th>Datos</th><th>Estado</th><th class="num">Respondidas</th><th class="num">Temas enviados</th><th class="num">Aprobación</th>
+  const cab = `<thead><tr><th>Documento</th><th>Nombre</th><th>Servicio</th><th>Estado</th><th class="num">Respondidas</th><th class="num">Temas enviados</th><th class="num">Aprobación</th>
     ${rep.temas.map((t, i) => `<th title="${esc(t.nombre)}" class="num">T${i + 1}</th>`).join('')}<th>Le faltan</th><th>Última respuesta</th></tr></thead>`;
   const filas = lista.slice(0, max).map((c) => {
     const pill = c.s.estado === 'Envió todos los temas' ? 'si' : c.s.estado === 'No ha iniciado' ? 'no' : 'pr';
@@ -391,12 +364,11 @@ function pintarTabla() {
       const k = t.r === 0 ? 0 : t.r < t.n ? 1 : t.c < t.n ? 2 : 3;
       return `<td class="num"><span class="cel c${k}${t.env ? ' env' : ''}" title="${esc(rep.temas[i].nombre)}: ${t.env ? 'enviado' : 'sin enviar'}, ${t.r} de ${t.n} respondidas, ${t.c} correctas">${t.r}${k === 3 ? '✓' : ''}</span></td>`;
     }).join('');
-    return `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area)}</td><td>${esc(c.sede)}</td>
-      <td>${c.datos_al_dia ? `<span class="pill si" title="Autorizó el ${fmt(c.autorizacion_fecha)}">Al día</span>` : '<span class="pill no">Pendiente</span>'}</td><td><span class="pill ${pill}">${c.s.estado}</span></td>
+    return `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area)}</td><td><span class="pill ${pill}">${c.s.estado}</span></td>
       <td class="num">${c.s.r} / ${c.s.n}</td><td class="num">${c.s.env} / ${rep.temas.length}</td><td class="num">${c.s.env ? c.s.aprob + '%' : '–'}</td>${celdas}
       <td style="white-space:normal;min-width:240px">${c.s.faltan.length === rep.temas.length ? 'Todos los temas' : esc(c.s.faltan.join(', '))}</td><td>${fmt(c.ultima_respuesta)}</td></tr>`;
   }).join('');
-  $('tabla').innerHTML = cab + '<tbody>' + (filas || `<tr><td colspan="${11 + rep.temas.length}" class="vacio">No hay colaboradores con ese filtro.</td></tr>`) + '</tbody>';
+  $('tabla').innerHTML = cab + '<tbody>' + (filas || `<tr><td colspan="${9 + rep.temas.length}" class="vacio">No hay colaboradores con ese filtro.</td></tr>`) + '</tbody>';
 }
 
 // ------------------------------------------------ colaboradores (manual)
@@ -409,8 +381,8 @@ function pintarColaboradores() {
   $('buscar-c').classList.toggle('hidden', todos.length === 0);
   const lista = todos.filter((c) => coincide(c, q));
   const max = 300;
-  $('tabla-c').innerHTML = `<thead><tr><th>Documento</th><th>Nombre</th><th>Área</th><th>Avance</th><th class="num"><span class="sr">Acciones</span></th></tr></thead><tbody>` +
-    (lista.slice(0, max).map((c) => `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area) || '<span class="muted">Sin área</span>'}</td>
+  $('tabla-c').innerHTML = `<thead><tr><th>Documento</th><th>Nombre</th><th>Servicio</th><th>Avance</th><th class="num"><span class="sr">Acciones</span></th></tr></thead><tbody>` +
+    (lista.slice(0, max).map((c) => `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area) || '<span class="muted">Sin servicio</span>'}</td>
       <td>${c.s.env ? `${c.s.env} de ${rep.temas.length} temas enviados · ${c.s.aprob}%` : `${c.s.r} de ${c.s.n} preguntas`}</td>
       <td class="acciones">${c.s.env ? `<button class="btn fantasma chico" data-reabrir="${esc(c.documento)}" type="button">Habilitar de nuevo</button>` : ''}<button class="btn fantasma chico" data-ed="${esc(c.documento)}" type="button">Editar</button>
       <button class="btn fantasma chico" style="color:var(--error)" data-del="${esc(c.documento)}" type="button">Eliminar</button></td></tr>`).join('') ||
@@ -466,41 +438,12 @@ $('b-abrir-excel').onclick = () => {
   $('b-abrir-excel').setAttribute('aria-expanded', abierto);
 };
 
-// ------------------------------------------------ Datos actualizados
+// ------------------------------------------------ Registro de cada persona (hoja del Excel)
 const filaDatos = (c) => ({
-  'Identificación': c.documento, Nombres: c.nombres, Apellidos: c.apellidos, 'Nombre completo': c.nombre, Celular: c.celular,
-  'Cumpleaños': c.cumple, Cargo: c.cargo, Servicio: c.servicio, Sede: c.sede, 'Área': c.area,
-  'Datos al día': c.datos_al_dia ? 'Sí' : 'No', 'Datos actualizados el': c.datos_actualizados ? new Date(c.datos_actualizados) : '',
+  'Identificación': c.documento, 'Nombre completo': c.nombre, Servicio: c.servicio || c.area,
   'Autorizó tratamiento de datos': c.autorizacion_fecha ? 'Sí' : 'No', 'Fecha de autorización': c.autorizacion_fecha ? new Date(c.autorizacion_fecha) : '',
-  'Versión del aviso aceptado': c.autorizacion_version, 'Mes de cumpleaños': c.cumple_mes || '', 'Día de cumpleaños': c.cumple_dia || '',
+  'Versión del aviso aceptado': c.autorizacion_version,
 });
-function listaDatos() {
-  const q = $('buscar-d').value.trim().toLowerCase(), f = $('f-datos').value, sd = $('f-sede').value;
-  return rep.colaboradores.filter((c) => (!f || (f === 'si') === c.datos_al_dia) && (!sd || c.sede === sd)
-    && (!q || [c.nombre, c.documento, c.cargo, c.servicio, c.sede, c.celular].some((x) => (x || '').toLowerCase().includes(q))));
-}
-function pintarDatos() {
-  const cs = rep.colaboradores, al = cs.filter((c) => c.datos_al_dia).length;
-  $('datos-resumen').textContent = `${al} de ${cs.length} personas tienen sus datos al día y autorizaron su tratamiento (${pct(al, cs.length)}%).`;
-  const sedes = [...new Set(cs.map((c) => c.sede).filter(Boolean))].sort();
-  const sel = $('f-sede').value;
-  $('f-sede').innerHTML = '<option value="">Todas las sedes</option>' + sedes.map((x) => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
-  const lista = listaDatos().sort((a, b) => (b.datos_actualizados || '').localeCompare(a.datos_actualizados || '') || a.nombre.localeCompare(b.nombre));
-  const max = 500;
-  $('conteo-d').textContent = `${lista.length} personas` + (lista.length > max ? `. Se muestran las primeras ${max}; usa el buscador o descarga el Excel.` : '');
-  $('tabla-d').innerHTML = `<thead><tr><th>Identificación</th><th>Nombres</th><th>Apellidos</th><th>Celular</th><th>Cumpleaños</th><th>Cargo</th><th>Servicio</th><th>Sede</th><th>Autorización</th><th>Actualizó</th></tr></thead><tbody>` +
-    (lista.slice(0, max).map((c) => `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombres) || '<span class="muted">' + esc(c.nombre) + '</span>'}</td><td>${esc(c.apellidos)}</td>
-      <td>${esc(c.celular)}</td><td>${esc(c.cumple)}</td><td>${esc(c.cargo)}</td><td>${esc(c.servicio)}</td><td>${esc(c.sede)}</td>
-      <td>${c.datos_al_dia ? `<span class="pill si">Autorizó</span>` : c.autorizacion_fecha ? '<span class="pill pr">Aviso anterior</span>' : '<span class="pill no">Pendiente</span>'}</td>
-      <td>${c.datos_actualizados ? fmt(c.datos_actualizados) : '<span class="muted">Aún no</span>'}</td></tr>`).join('')
-     || '<tr><td colspan="10" class="vacio">No hay personas con ese filtro.</td></tr>') + '</tbody>';
-}
-for (const id of ['buscar-d', 'f-datos', 'f-sede']) $(id).addEventListener('input', pintarDatos);
-$('b-export-datos').onclick = () => {
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(listaDatos().map(filaDatos)), 'Datos de colaboradores');
-  XLSX.writeFile(wb, `datos-colaboradores-${new Date().toISOString().slice(0, 10)}.xlsx`);
-};
 
 // ------------------------------------------------ Excel
 async function traerRespuestas() {
@@ -532,7 +475,7 @@ async function exportar() {
       const mias = porColab.get(c.documento) || new Map();
       const malas = preguntasAct.filter((p) => mias.has(p.id) && !mias.get(p.id).ok).map((p) => etiqueta.get(p.id));
       const o = {
-        Documento: c.documento, Nombre: c.nombre, 'Área': c.area, Cargo: c.cargo, Sede: c.sede, Estado: c.s.estado,
+        Documento: c.documento, Nombre: c.nombre, Servicio: c.area, Estado: c.s.estado,
         'Temas enviados': c.s.env, 'Temas sin enviar': c.s.sinEnviar.join(', '),
         'Fecha en que envió todos los temas': c.enviado_en ? new Date(c.enviado_en) : '',
         '% aprobación (temas enviados)': c.s.env ? c.s.aprob : '', '% sobre el cuestionario completo': c.s.aprobTotal,
@@ -552,7 +495,7 @@ async function exportar() {
       for (const p of preguntasAct) {
         const r = mias.get(p.id);
         detalle.push({
-          Documento: c.documento, Nombre: c.nombre, 'Área': c.area, Tema: p.tema, 'Código': etiqueta.get(p.id), Pregunta: p.enunciado,
+          Documento: c.documento, Nombre: c.nombre, Servicio: c.area, Tema: p.tema, 'Código': etiqueta.get(p.id), Pregunta: p.enunciado,
           'Respuesta dada': r ? `${L[r.o]}) ${p.opciones[r.o] ?? ''}` : '', 'Respuesta correcta': `${L[p.correcta]}) ${p.opciones[p.correcta]}`,
           Resultado: !r ? 'Sin responder' : r.ok ? 'Correcta' : 'Incorrecta',
         });
@@ -578,7 +521,7 @@ async function exportar() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detalle), 'Respuestas por pregunta');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(porPregunta), 'Aciertos por pregunta');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(porTema), 'Cobertura por tema');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rep.colaboradores.map(filaDatos)), 'Datos de colaboradores');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rep.colaboradores.map(filaDatos)), 'Registro de colaboradores');
     XLSX.writeFile(wb, `resultados-feria-salud-${new Date().toISOString().slice(0, 10)}.xlsx`);
   } catch (e) { $('conteo').textContent = 'No se pudo generar el Excel: ' + e.message; }
   finally { b.disabled = false; b.innerHTML = txt; }

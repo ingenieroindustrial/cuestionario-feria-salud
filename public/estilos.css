@@ -308,3 +308,19 @@ dialog .acciones { display: flex; gap: 10px; justify-content: flex-end; }
 .cel.env { box-shadow: 0 0 0 2px var(--marino); }
 @media (max-width: 640px) { .felicidades .acum { justify-content: center; } }
 .codigo { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; line-height: 1.5; padding: 12px; border-radius: var(--r-s); border: 1.5px solid var(--linea); background: #f6f8fc; color: var(--marino); resize: vertical; }
+
+/* Editor de preguntas del panel */
+textarea { width: 100%; font: inherit; color: inherit; padding: 10px 12px; border: 1.5px solid var(--linea); border-radius: var(--r-s); background: var(--papel); resize: vertical; }
+textarea:focus-visible { border-color: var(--azul); outline: none; }
+.ed-tema-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ed-tema-cab .ed-num { font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-2); }
+.ed-tema-cab .ed-tema-nombre { flex: 1; min-width: 220px; font-weight: 700; font-size: 1.05rem; }
+.ed-pregs > * + * { margin-top: 14px; }
+.ed-preg { border: 1.5px solid var(--linea); border-radius: var(--r-s); padding: 14px; display: grid; gap: 10px; background: #fbfcfe; }
+.ed-preg.nueva { border-style: dashed; border-color: var(--azul); }
+.ed-ops { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.ed-op { display: grid; grid-template-columns: 22px 20px 1fr auto; gap: 8px; align-items: center; }
+.ed-op input[type=radio] { width: 20px; height: 20px; accent-color: var(--exito); margin: 0; cursor: pointer; }
+.ed-op .ed-letra { font-weight: 700; color: var(--tinta-2); text-align: center; }
+.ed-op:has(input[type=radio]:checked) input[type=text] { border-color: var(--exito); background: var(--exito-fondo); }
+details.panel > summary { cursor: pointer; }

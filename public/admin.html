@@ -137,17 +137,22 @@
         <div class="panel-cab">
           <h2>Preguntas del cuestionario</h2>
           <button class="btn sec" id="b-desc-p" type="button">Descargar en Excel</button>
+          <button class="btn" id="b-tema-nuevo" type="button">Agregar tema</button>
         </div>
-        <p class="muted">Para cambiarlas, descarga el Excel, edítalo y súbelo de nuevo. Columnas: <b>tema</b>, <b>pregunta</b>, <b>opcion_a</b> a <b>opcion_d</b> y <b>correcta</b> (la letra A, B, C o D). Los temas aparecen en el orden del archivo.</p>
+        <p class="muted">Edita aquí mismo cada tema y sus preguntas: escribe el texto, las opciones y marca la correcta. Los colaboradores ven los cambios apenas guardas.</p>
+        <div id="p-ok" class="nota exito hidden" role="status"></div>
+        <div id="p-err" class="nota error hidden" role="alert"></div>
+      </div>
+      <div id="editor-p" class="stack"></div>
+      <details class="panel">
+        <summary><b>Reemplazar todo desde un Excel</b></summary>
+        <p class="muted">Columnas: <b>tema</b>, <b>pregunta</b>, <b>opcion_a</b> a <b>opcion_d</b> y <b>correcta</b> (la letra A, B, C o D). Los temas aparecen en el orden del archivo. Borra todas las preguntas y respuestas actuales.</p>
         <div class="archivo stack">
           <input type="file" id="file-p" accept=".xlsx,.xls,.csv" aria-label="Archivo de preguntas">
           <div id="p-prev" class="muted small"></div>
-          <div id="p-err" class="nota error hidden" role="alert"></div>
           <button class="btn" id="b-cargar-p" type="button" disabled>Reemplazar preguntas</button>
         </div>
-        <div id="p-ok" class="nota exito hidden" role="status"></div>
-      </div>
-      <div class="panel pregs"><h2>Así las ven los colaboradores</h2><div id="lista-p"></div></div>
+      </details>
     </section>
 
     <!-- ---------- POWER BI ---------- -->
@@ -578,17 +583,143 @@ $('b-plantilla-c').onclick = () => {
 };
 
 // ------------------------------------------------ preguntas
+let temasAct = [];
+const LETRA = 'ABCDEF';
 async function pintarPreguntas() {
-  try { preguntasAct = (await api('/api/admin/preguntas')).preguntas; } catch { return; }
-  let tema = '', k = 0;
-  $('lista-p').innerHTML = preguntasAct.map((p) => {
-    const h = p.tema !== tema ? `<h3>${esc(p.tema)}</h3>` : '';
-    if (p.tema !== tema) k = 0;
-    tema = p.tema; k++;
-    return h + `<p><b>${k}. ${esc(p.enunciado)}</b><br>${p.opciones.map((o, i) => i === p.correcta
-      ? `<span class="ok">${'ABCDEFGH'[i]}) ${esc(o)} · correcta</span>` : `${'ABCDEFGH'[i]}) ${esc(o)}`).join('<br>')}</p>`;
-  }).join('');
+  try { const r = await api('/api/admin/preguntas'); preguntasAct = r.preguntas; temasAct = r.temas; } catch { return; }
+  const cont = $('editor-p');
+  cont.innerHTML = '';
+  if (!temasAct.length) cont.innerHTML = '<div class="panel vacio">Todavía no hay temas. Agrega el primero con “Agregar tema”.</div>';
+  temasAct.forEach((t, i) => {
+    const caja = document.createElement('div');
+    caja.className = 'panel ed-tema';
+    caja.innerHTML = `<div class="ed-tema-cab"><span class="ed-num">Tema ${i + 1}</span>
+      <input class="ed-tema-nombre" aria-label="Nombre del tema ${i + 1}" maxlength="80">
+      <button class="btn sec chico hidden" data-acc="guardar-tema" type="button">Guardar nombre</button>
+      <button class="btn fantasma chico" style="color:var(--error)" data-acc="borrar-tema" type="button">Eliminar tema</button></div>
+      <p class="small muted">${t.envios ? `${t.envios} ${t.envios === 1 ? 'persona ya lo envió' : 'personas ya lo enviaron'}.` : 'Nadie lo ha enviado todavía.'}</p>
+      <div class="ed-pregs"></div>
+      <button class="btn sec chico" data-acc="nueva-preg" type="button">Agregar pregunta</button>`;
+    const inp = caja.querySelector('.ed-tema-nombre');
+    inp.value = t.nombre;
+    inp.oninput = () => caja.querySelector('[data-acc="guardar-tema"]').classList.toggle('hidden', inp.value.trim() === t.nombre);
+    caja.querySelector('[data-acc="guardar-tema"]').onclick = () => guardarTema(t.id, inp.value);
+    caja.querySelector('[data-acc="borrar-tema"]').onclick = () => borrarTema(t);
+    const lista = caja.querySelector('.ed-pregs');
+    const ps = preguntasAct.filter((p) => p.tema_id === t.id);
+    if (!ps.length) lista.innerHTML = '<p class="small muted">Este tema no tiene preguntas: los colaboradores no lo verán hasta que le agregues una.</p>';
+    ps.forEach((p, k) => lista.appendChild(formPregunta(t, p, k + 1)));
+    caja.querySelector('[data-acc="nueva-preg"]').onclick = (ev) => {
+      if (lista.querySelector('.ed-preg.nueva')) return lista.querySelector('.ed-preg.nueva textarea').focus();
+      if (!ps.length) lista.innerHTML = '';
+      const f = formPregunta(t, null, ps.length + 1);
+      lista.appendChild(f); f.querySelector('textarea').focus();
+    };
+    cont.appendChild(caja);
+  });
 }
+
+function formPregunta(t, p, n) {
+  const f = document.createElement('form');
+  f.className = 'ed-preg' + (p ? '' : ' nueva');
+  f.noValidate = true;
+  const nombre = 'ok-' + (p ? p.id : 'nueva-' + t.id);
+  f.innerHTML = `<label class="campo">Pregunta ${n}${p ? '' : ' (nueva)'}</label>
+    <textarea rows="2" maxlength="600" aria-label="Texto de la pregunta ${n}"></textarea>
+    <fieldset class="ed-ops"><legend class="small muted">Opciones: marca la respuesta correcta</legend></fieldset>
+    <div class="row">
+      <button class="btn fantasma chico" data-acc="op" type="button">+ Agregar opción</button>
+      <span class="spacer" style="flex:1"></span>
+      ${p ? `<span class="small muted">${p.respuestas ? `${p.respuestas} ${p.respuestas === 1 ? 'respuesta' : 'respuestas'}` : 'Sin respuestas aún'}</span>` : ''}
+      ${p ? '<button class="btn fantasma chico" style="color:var(--error)" data-acc="borrar" type="button">Eliminar</button>' : '<button class="btn fantasma chico" data-acc="cancelar" type="button">Cancelar</button>'}
+      <button class="btn chico" type="submit"${p ? ' disabled' : ''}>${p ? 'Guardar cambios' : 'Agregar pregunta'}</button>
+    </div>`;
+  const ta = f.querySelector('textarea'), ops = f.querySelector('.ed-ops'), guardar = f.querySelector('[type=submit]');
+  ta.value = p ? p.enunciado : '';
+  const marcarCambio = () => { if (p) guardar.disabled = false; };
+  const pintarLetras = () => [...ops.querySelectorAll('.ed-op')].forEach((d, i) => {
+    d.querySelector('.ed-letra').textContent = LETRA[i];
+    d.querySelector('input[type=text]').setAttribute('aria-label', `Opción ${LETRA[i]}`);
+    d.querySelector('input[type=radio]').setAttribute('aria-label', `La opción ${LETRA[i]} es la correcta`);
+  });
+  const agregarOp = (texto = '', correcta = false) => {
+    if (ops.querySelectorAll('.ed-op').length >= 6) return;
+    const d = document.createElement('div');
+    d.className = 'ed-op';
+    d.innerHTML = `<input type="radio" name="${nombre}"><span class="ed-letra"></span><input type="text" maxlength="400"><button class="btn fantasma chico" type="button" aria-label="Quitar opción">✕</button>`;
+    d.querySelector('input[type=radio]').checked = correcta;
+    d.querySelector('input[type=text]').value = texto;
+    d.querySelector('button').onclick = () => { if (ops.querySelectorAll('.ed-op').length > 2) { d.remove(); pintarLetras(); marcarCambio(); } };
+    ops.appendChild(d); pintarLetras();
+    return d;
+  };
+  (p ? p.opciones : ['', '', '', '']).forEach((o, i) => agregarOp(o, p ? i === p.correcta : false));
+  f.addEventListener('input', marcarCambio);
+  f.querySelector('[data-acc="op"]').onclick = () => { const d = agregarOp(); if (d) { d.querySelector('input[type=text]').focus(); marcarCambio(); } };
+  f.querySelector('[data-acc="cancelar"]')?.addEventListener('click', () => pintarPreguntas());
+  f.querySelector('[data-acc="borrar"]')?.addEventListener('click', async () => {
+    const si = await confirmar('¿Eliminar esta pregunta?', p.respuestas ? `Se borran también sus ${p.respuestas} respuestas. No se puede deshacer.` : 'No se puede deshacer.', 'Eliminar');
+    if (!si) return;
+    try { await api('/api/admin/eliminar-pregunta', { id: p.id }); nota('p-err', ''); nota('p-ok', 'Eliminaste la pregunta.'); await cargar(true); }
+    catch (e) { nota('p-ok', ''); nota('p-err', e.message); }
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const filas = [...ops.querySelectorAll('.ed-op')];
+    const textos = filas.map((d) => d.querySelector('input[type=text]').value.trim());
+    const marcada = filas.findIndex((d) => d.querySelector('input[type=radio]').checked);
+    if (ta.value.trim().length < 5) { nota('p-err', 'Escribe el texto de la pregunta.'); ta.focus(); return; }
+    if (marcada < 0) { nota('p-err', 'Marca cuál opción es la correcta.'); return; }
+    if (!textos[marcada]) { nota('p-err', 'La opción marcada como correcta está vacía.'); return; }
+    // Las opciones vacías se descartan; se recalcula la posición de la correcta
+    const llenas = textos.map((x, i) => [x, i]).filter(([x]) => x);
+    if (llenas.length < 2) { nota('p-err', 'La pregunta necesita al menos 2 opciones con texto.'); return; }
+    const correcta = llenas.findIndex(([, i]) => i === marcada);
+    if (p && p.respuestas && (correcta !== p.correcta || llenas.length !== p.opciones.length)) {
+      const si = await confirmar('¿Guardar con respuestas existentes?', `${p.respuestas} ${p.respuestas === 1 ? 'persona ya respondió' : 'personas ya respondieron'} esta pregunta. Se volverán a calificar con la respuesta correcta nueva${llenas.length < p.opciones.length ? ', y se borran las respuestas que eligieron una opción que ya no existe' : ''}.`, 'Guardar');
+      if (!si) return;
+    }
+    if (!p && t.envios) {
+      const si = await confirmar('¿Agregar una pregunta a un tema ya enviado?', `${t.envios} ${t.envios === 1 ? 'persona ya envió' : 'personas ya enviaron'} este tema. Para ellas la pregunta nueva contará como no respondida.`, 'Agregar');
+      if (!si) return;
+    }
+    guardar.disabled = true;
+    try {
+      const r = await api('/api/admin/pregunta', { id: p?.id, tema_id: t.id, enunciado: ta.value, opciones: llenas.map(([x]) => x), correcta });
+      nota('p-err', ''); nota('p-ok', r.accion === 'creada' ? `Agregaste una pregunta a ${t.nombre}.` : 'Guardaste los cambios de la pregunta.');
+      await cargar(true);
+    } catch (e) { nota('p-ok', ''); nota('p-err', e.message); guardar.disabled = false; }
+  };
+  return f;
+}
+
+async function guardarTema(id, nombre) {
+  try {
+    const r = await api('/api/admin/tema', { id, nombre });
+    nota('p-err', ''); nota('p-ok', r.accion === 'creado' ? `Creaste el tema ${nombre.trim()}. Agrégale preguntas para que los colaboradores lo vean.` : 'Guardaste el nombre del tema.');
+    await cargar(true);
+  } catch (e) { nota('p-ok', ''); nota('p-err', e.message); }
+}
+async function borrarTema(t) {
+  const n = preguntasAct.filter((p) => p.tema_id === t.id).length;
+  const si = await confirmar(`¿Eliminar el tema ${t.nombre}?`, `Se borran sus ${n} ${n === 1 ? 'pregunta' : 'preguntas'}${t.envios ? `, las respuestas y los ${t.envios} envíos que ya tiene` : ' y sus respuestas'}. No se puede deshacer.`, 'Eliminar tema');
+  if (!si) return;
+  try { await api('/api/admin/eliminar-tema', { id: t.id }); nota('p-err', ''); nota('p-ok', `Eliminaste el tema ${t.nombre}.`); await cargar(true); }
+  catch (e) { nota('p-ok', ''); nota('p-err', e.message); }
+}
+$('b-tema-nuevo').onclick = async () => {
+  const cont = $('editor-p');
+  if (cont.querySelector('.ed-tema.nuevo')) return cont.querySelector('.ed-tema.nuevo input').focus();
+  const caja = document.createElement('form');
+  caja.className = 'panel ed-tema nuevo';
+  caja.innerHTML = `<label class="campo" for="tema-nuevo-nombre">Nombre del tema nuevo</label>
+    <div class="row"><input id="tema-nuevo-nombre" maxlength="80" style="flex:1;min-width:220px"><button class="btn fantasma chico" type="button">Cancelar</button><button class="btn chico" type="submit">Crear tema</button></div>`;
+  caja.querySelector('button[type=button]').onclick = () => caja.remove();
+  caja.onsubmit = (ev) => { ev.preventDefault(); guardarTema(null, caja.querySelector('input').value); };
+  cont.appendChild(caja);
+  caja.querySelector('input').focus();
+  caja.scrollIntoView({ block: 'center' });
+};
 $('b-desc-p').onclick = () => {
   const wb = XLSX.utils.book_new();
   const filas = preguntasAct.map((p) => ({ tema: p.tema, pregunta: p.enunciado, opcion_a: p.opciones[0] || '', opcion_b: p.opciones[1] || '', opcion_c: p.opciones[2] || '', opcion_d: p.opciones[3] || '', correcta: 'ABCDEFGH'[p.correcta] }));

@@ -145,7 +145,7 @@ async function miCuestionario(req, env) {
   const [cfg, colab, temas, preguntas, resp, envios] = await Promise.all([
     config(env),
     env.DB.prepare('SELECT nombre, enviado_en FROM colaboradores WHERE id = ?').bind(s.colaborador_id).first(),
-    env.DB.prepare('SELECT id, nombre FROM temas ORDER BY orden').all(),
+    env.DB.prepare('SELECT id, nombre FROM temas t WHERE EXISTS (SELECT 1 FROM preguntas p WHERE p.tema_id = t.id) ORDER BY orden').all(),
     env.DB.prepare('SELECT id, tema_id, enunciado, opciones FROM preguntas ORDER BY tema_id, orden').all(),
     env.DB.prepare('SELECT pregunta_id, opcion FROM respuestas WHERE colaborador_id = ?').bind(s.colaborador_id).all(),
     env.DB.prepare('SELECT tema_id, enviado_en FROM envios_tema WHERE colaborador_id = ?').bind(s.colaborador_id).all(),
@@ -177,7 +177,7 @@ async function miCuestionario(req, env) {
 // Resultado del colaborador: % de aciertos y preguntas falladas agrupadas por tema
 async function calcularResultado(env, colabId) {
   const [temas, preguntas, resp] = await Promise.all([
-    env.DB.prepare('SELECT id, nombre FROM temas ORDER BY orden').all(),
+    env.DB.prepare('SELECT id, nombre FROM temas t WHERE EXISTS (SELECT 1 FROM preguntas p WHERE p.tema_id = t.id) ORDER BY orden').all(),
     env.DB.prepare('SELECT id, tema_id, enunciado, opciones, correcta FROM preguntas ORDER BY tema_id, orden').all(),
     env.DB.prepare('SELECT pregunta_id, opcion, es_correcta FROM respuestas WHERE colaborador_id = ?').bind(colabId).all(),
   ]);
@@ -210,6 +210,7 @@ async function enviarCuestionario(req, env) {
     if (t > cfg.cierre) throw new HttpError(403, 'CERRADO', 'El plazo para responder ya terminó');
     const { total } = await env.DB.prepare('SELECT COUNT(*) AS total FROM preguntas').first();
     const { hechas } = await env.DB.prepare('SELECT COUNT(*) AS hechas FROM respuestas WHERE colaborador_id = ?').bind(s.colaborador_id).first();
+    if (!total) throw new HttpError(400, 'TEMA_INVALIDO', 'Este tema todavía no tiene preguntas.');
     if (hechas < total) throw new HttpError(400, 'INCOMPLETO', `Te faltan ${total - hechas} preguntas por responder antes de enviar.`);
     await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO envios_tema (colaborador_id, tema_id, enviado_en) SELECT ?, id, ? FROM temas').bind(s.colaborador_id, t),
@@ -236,13 +237,14 @@ async function enviarTema(req, env) {
       `SELECT COUNT(*) AS total, COUNT(r.pregunta_id) AS hechas FROM preguntas p
        LEFT JOIN respuestas r ON r.pregunta_id = p.id AND r.colaborador_id = ? WHERE p.tema_id = ?`
     ).bind(s.colaborador_id, tid).first();
+    if (!total) throw new HttpError(400, 'TEMA_INVALIDO', 'Este tema todavía no tiene preguntas.');
     if (hechas < total) throw new HttpError(400, 'INCOMPLETO', `Te faltan ${total - hechas} preguntas de este tema antes de enviarlo.`);
     await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO envios_tema (colaborador_id, tema_id, enviado_en) VALUES (?, ?, ?)').bind(s.colaborador_id, tid, t),
       // Si con este quedan enviados todos los temas, el cuestionario completo queda enviado
       env.DB.prepare(
         `UPDATE colaboradores SET enviado_en = ? WHERE id = ? AND enviado_en IS NULL
-         AND (SELECT COUNT(*) FROM envios_tema WHERE colaborador_id = ?) >= (SELECT COUNT(*) FROM temas)`
+         AND (SELECT COUNT(*) FROM envios_tema WHERE colaborador_id = ?) >= (SELECT COUNT(*) FROM temas t WHERE EXISTS (SELECT 1 FROM preguntas p WHERE p.tema_id = t.id))`
       ).bind(t, s.colaborador_id, s.colaborador_id),
     ]);
   }
@@ -477,10 +479,91 @@ async function adminCargarPreguntas(req, env) {
 
 async function adminPreguntas(req, env) {
   await sesion(req, env, true);
-  const r = await env.DB.prepare(
-    'SELECT p.id, t.nombre AS tema, p.enunciado, p.opciones, p.correcta FROM preguntas p JOIN temas t ON t.id = p.tema_id ORDER BY t.orden, p.orden'
-  ).all();
-  return json({ preguntas: r.results.map((p) => ({ ...p, opciones: JSON.parse(p.opciones) })) });
+  const [temas, r] = await Promise.all([
+    env.DB.prepare(
+      `SELECT t.id, t.nombre, (SELECT COUNT(*) FROM envios_tema e WHERE e.tema_id = t.id) AS envios
+       FROM temas t ORDER BY t.orden`
+    ).all(),
+    env.DB.prepare(
+      `SELECT p.id, p.tema_id, t.nombre AS tema, p.enunciado, p.opciones, p.correcta,
+              (SELECT COUNT(*) FROM respuestas r WHERE r.pregunta_id = p.id) AS respuestas
+       FROM preguntas p JOIN temas t ON t.id = p.tema_id ORDER BY t.orden, p.orden`
+    ).all(),
+  ]);
+  return json({ temas: temas.results, preguntas: r.results.map((p) => ({ ...p, opciones: JSON.parse(p.opciones) })) });
+}
+
+// Crear o editar una pregunta desde el panel, sin archivos.
+// Si cambia la respuesta correcta, se recalifican las respuestas que ya existan.
+async function adminGuardarPregunta(req, env) {
+  await sesion(req, env, true);
+  const { id, tema_id, enunciado, opciones, correcta } = await leerJson(req);
+  const enun = limpiar(enunciado);
+  const ops = (Array.isArray(opciones) ? opciones : []).map(limpiar).filter(Boolean);
+  const ok = Number(correcta);
+  if (enun.length < 5 || enun.length > 600) throw new HttpError(400, 'DATOS', 'Escribe la pregunta.');
+  if (ops.length < 2 || ops.length > 6) throw new HttpError(400, 'DATOS', 'La pregunta necesita entre 2 y 6 opciones con texto.');
+  if (ops.some((o) => o.length > 400)) throw new HttpError(400, 'DATOS', 'Alguna opción es demasiado larga.');
+  if (new Set(ops.map((o) => o.toLowerCase())).size !== ops.length) throw new HttpError(400, 'DATOS', 'Hay dos opciones iguales.');
+  if (!Number.isInteger(ok) || ok < 0 || ok >= ops.length) throw new HttpError(400, 'DATOS', 'Marca cuál es la respuesta correcta.');
+  if (id) {
+    const r = await env.DB.batch([
+      env.DB.prepare('UPDATE preguntas SET enunciado = ?, opciones = ?, correcta = ? WHERE id = ?').bind(enun, JSON.stringify(ops), ok, Number(id)),
+      env.DB.prepare('DELETE FROM respuestas WHERE pregunta_id = ? AND opcion >= ?').bind(Number(id), ops.length),
+      env.DB.prepare('UPDATE respuestas SET es_correcta = (opcion = ?) WHERE pregunta_id = ?').bind(ok, Number(id)),
+    ]);
+    if (!r[0].meta.changes) throw new HttpError(404, 'NO_EXISTE', 'Esa pregunta ya no existe. Recarga la página.');
+    return json({ ok: true, accion: 'editada' });
+  }
+  const t = await env.DB.prepare('SELECT id FROM temas WHERE id = ?').bind(Number(tema_id)).first();
+  if (!t) throw new HttpError(404, 'NO_EXISTE', 'Ese tema ya no existe. Recarga la página.');
+  await env.DB.prepare(
+    'INSERT INTO preguntas (tema_id, orden, enunciado, opciones, correcta) VALUES (?1, (SELECT COALESCE(MAX(orden), 0) + 1 FROM preguntas WHERE tema_id = ?1), ?2, ?3, ?4)'
+  ).bind(t.id, enun, JSON.stringify(ops), ok).run();
+  return json({ ok: true, accion: 'creada' });
+}
+
+async function adminEliminarPregunta(req, env) {
+  await sesion(req, env, true);
+  const { id } = await leerJson(req);
+  const r = await env.DB.batch([
+    env.DB.prepare('DELETE FROM respuestas WHERE pregunta_id = ?').bind(Number(id)),
+    env.DB.prepare('DELETE FROM preguntas WHERE id = ?').bind(Number(id)),
+  ]);
+  if (!r[1].meta.changes) throw new HttpError(404, 'NO_EXISTE', 'Esa pregunta ya no existe. Recarga la página.');
+  return json({ ok: true });
+}
+
+// Crear un tema nuevo o cambiarle el nombre
+async function adminGuardarTema(req, env) {
+  await sesion(req, env, true);
+  const { id, nombre } = await leerJson(req);
+  const nom = limpiar(nombre).replace(/\s+/g, ' ');
+  if (nom.length < 2 || nom.length > 80) throw new HttpError(400, 'DATOS', 'Escribe el nombre del tema.');
+  const igual = await env.DB.prepare('SELECT id FROM temas WHERE lower(nombre) = lower(?) AND id <> ?').bind(nom, Number(id) || 0).first();
+  if (igual) throw new HttpError(409, 'DUPLICADO', 'Ya hay un tema con ese nombre.');
+  if (id) {
+    const r = await env.DB.prepare('UPDATE temas SET nombre = ? WHERE id = ?').bind(nom, Number(id)).run();
+    if (!r.meta.changes) throw new HttpError(404, 'NO_EXISTE', 'Ese tema ya no existe. Recarga la página.');
+    return json({ ok: true, accion: 'editado' });
+  }
+  await env.DB.prepare('INSERT INTO temas (orden, nombre) VALUES ((SELECT COALESCE(MAX(orden), 0) + 1 FROM temas), ?)').bind(nom).run();
+  return json({ ok: true, accion: 'creado' });
+}
+
+// Borra el tema con sus preguntas, respuestas y envíos
+async function adminEliminarTema(req, env) {
+  await sesion(req, env, true);
+  const { id } = await leerJson(req);
+  const tid = Number(id);
+  const r = await env.DB.batch([
+    env.DB.prepare('DELETE FROM respuestas WHERE pregunta_id IN (SELECT id FROM preguntas WHERE tema_id = ?)').bind(tid),
+    env.DB.prepare('DELETE FROM envios_tema WHERE tema_id = ?').bind(tid),
+    env.DB.prepare('DELETE FROM preguntas WHERE tema_id = ?').bind(tid),
+    env.DB.prepare('DELETE FROM temas WHERE id = ?').bind(tid),
+  ]);
+  if (!r[3].meta.changes) throw new HttpError(404, 'NO_EXISTE', 'Ese tema ya no existe. Recarga la página.');
+  return json({ ok: true });
 }
 
 // ---------------------------------------------------------------- Power BI (solo lectura)
@@ -853,6 +936,10 @@ const rutas = {
   'POST /api/admin/clave': adminCambiarClave,
   'GET /api/admin/preguntas': adminPreguntas,
   'POST /api/admin/preguntas': adminCargarPreguntas,
+  'POST /api/admin/pregunta': adminGuardarPregunta,
+  'POST /api/admin/eliminar-pregunta': adminEliminarPregunta,
+  'POST /api/admin/tema': adminGuardarTema,
+  'POST /api/admin/eliminar-tema': adminEliminarTema,
   'POST /api/admin/clave-bi': adminGenerarClaveBI,
   'POST /api/admin/quitar-clave-bi': adminQuitarClaveBI,
   'GET /api/bi': biIndice,

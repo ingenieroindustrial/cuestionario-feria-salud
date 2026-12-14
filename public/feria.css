@@ -316,3 +316,41 @@ body.feria .btn.claro { background: rgba(255,255,255,.16); border-color: rgba(25
 .f-ingreso { place-items: start center; padding-top: 150px; }
 .libro legend.campo { padding: 0; font-weight: 700; margin-bottom: 6px; }
 @media (max-width: 760px) { .f-ingreso { padding-top: 18px; } .f-ingreso .escena { grid-template-columns: 1fr; } }
+
+/* ZERO en celular y tableta: el globo sale arriba de la pantalla para no tapar los botones de abajo */
+@media (max-width: 1100px) {
+  .zero-guia .globo {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; bottom: auto;
+    min-width: 0; max-width: none; border-radius: 16px; padding: 12px 16px 12px 58px; transform-origin: 50% 0;
+    transform: translateY(-12px) scale(.96);
+    background: #fff url(/marca/mascota-portatil.png) 10px 50% / 38px auto no-repeat;
+  }
+  .zero-guia .globo.ve { transform: none; }
+}
+@media (min-width: 1101px) { .zero-guia .globo { right: 0; min-width: 0; width: 190px; transform-origin: 100% 100%; } }
+
+/* ================= Ticket completo: celebración ================= */
+.celebra {
+  position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #2d63bd, #0d2b5e 75%); color: #fff; text-align: center;
+  animation: cel-entra .4s ease-out both;
+}
+.celebra.hidden { display: none; }
+.celebra .caja { max-width: 520px; width: 100%; }
+.celebra .zero { width: 150px; margin: 0 auto -6px; animation: cel-zero 1s var(--ease-sello) .1s both; filter: drop-shadow(0 14px 16px rgba(0,0,0,.35)); }
+.celebra .zero img { width: 100%; height: auto; display: block; animation: cel-baila 1.6s ease-in-out 1.2s infinite; transform-origin: 50% 100%; }
+.celebra h2 { font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.05; margin: 10px 0 6px; animation: cel-sube .5s ease-out .35s both; }
+.celebra p { color: #cfe0fb; margin: 0 0 18px; animation: cel-sube .5s ease-out .5s both; }
+.celebra .fila { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 4px 0 22px; }
+.celebra .fila > div { width: 74px; height: 74px; background: #fffdf8; border-radius: 50%; padding: 4px; opacity: 0;
+  box-shadow: 0 8px 18px -8px rgba(0,0,0,.5); animation: cel-sello .55s var(--ease-sello) both; animation-delay: calc(.8s + var(--i) * .22s); }
+.celebra .fila svg { width: 100%; height: 100%; display: block; }
+.celebra .btn { animation: cel-sube .5s ease-out 2s both; background: #fff; color: var(--tinta-sello); }
+@keyframes cel-entra { from { opacity: 0; } }
+@keyframes cel-zero { from { opacity: 0; transform: translateY(60px) scale(.6); } }
+@keyframes cel-baila { 25% { transform: rotate(-4deg) translateY(-6px); } 50% { transform: none; } 75% { transform: rotate(4deg) translateY(-6px); } }
+@keyframes cel-sube { from { opacity: 0; transform: translateY(14px); } }
+@keyframes cel-sello { 0% { opacity: 0; transform: scale(2.4) rotate(-20deg); } 70% { opacity: 1; transform: scale(.92) rotate(var(--giro, 0deg)); } 100% { opacity: 1; transform: rotate(var(--giro, 0deg)); } }
+@media (max-width: 420px) { .celebra .fila > div { width: 60px; height: 60px; } .celebra .zero { width: 120px; } }
+@media (prefers-reduced-motion: reduce) { .celebra, .celebra * { animation: none !important; opacity: 1 !important; } }
+@media (max-width: 1100px) { #tema-res { scroll-margin-top: 16px; } .hoja .cuerpo { padding-bottom: 240px; } }

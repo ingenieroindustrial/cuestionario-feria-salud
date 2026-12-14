@@ -57,7 +57,7 @@ async function config(env) {
 // ---------------------------------------------------------------- colaborador
 
 // Versión del aviso de privacidad. Si cambia el texto de /privacidad.html, súbela: a todos se les vuelve a pedir la autorización.
-const AVISO_VERSION = '2026-12-v2';
+const AVISO_VERSION = '2026-12-v3';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 // "pedro ramírez" o "PEDRO RAMÍREZ" → "Pedro Ramírez"; respeta lo que la persona escribió con mayúsculas mixtas
@@ -103,26 +103,30 @@ function exigirAutorizacion(autorizo, version) {
 //  - Cédula ya registrada → entra a SU mismo ticket (retoma donde iba; lo enviado no se puede repetir). No se crea otro registro.
 //  - Cédula nueva → se registra con nombre completo, servicio y autorización de tratamiento de datos.
 async function ingresar(req, env) {
-  const { documento, nombre, servicio, autorizo, version } = await leerJson(req);
+  const { documento, nombre, servicio, boleta, autorizo, version } = await leerJson(req);
   const doc = limpiarDoc(documento);
   if (!doc) throw new HttpError(400, 'DATOS:documento', 'Escribe tu número de identificación.');
   if (!/^[0-9A-Za-z]{3,20}$/.test(doc)) throw new HttpError(400, 'DATOS:documento', 'El número de identificación solo puede tener números o letras, entre 3 y 20 caracteres.');
   let c = await env.DB.prepare('SELECT * FROM colaboradores WHERE documento = ?').bind(doc).first();
   if (c) return iniciarSesion(env, c, true);
-  if (!limpiar(nombre) && !limpiar(servicio)) return json({ requiere: 'datos' });
+  if (!limpiar(nombre) && !limpiar(servicio) && !limpiar(boleta)) return json({ requiere: 'datos' });
   const nom = nombrePropio(nombre);
   if (nom.length > 120 || nom.split(' ').length < 2 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/.test(nom)) {
     throw new HttpError(400, 'DATOS:nombre', 'Escribe tu nombre completo (nombres y apellidos), solo con letras.');
   }
   const serv = textoCatalogo(servicio);
   if (serv.length < 2 || serv.length > 80) throw new HttpError(400, 'DATOS:servicio', 'Escribe el servicio al que perteneces.');
+  const bol = String(boleta ?? '').replace(/[\s.,-]/g, '').toUpperCase();
+  if (!/^[0-9A-Z]{1,20}$/.test(bol)) throw new HttpError(400, 'DATOS:boleta', 'Escribe el número de tu boleta, solo números o letras.');
+  const usada = await env.DB.prepare('SELECT 1 FROM colaboradores WHERE boleta = ?').bind(bol).first();
+  if (usada) throw new HttpError(400, 'DATOS:boleta', 'Esa boleta ya está registrada por otra persona. Revisa el número.');
   exigirAutorizacion(autorizo, version);
   const [nombres, apellidos] = partirNombre(nom);
   const t = ahora();
   await env.DB.prepare(
-    `INSERT OR IGNORE INTO colaboradores (documento, nombre, nombres, apellidos, servicio, area, pin_salt, pin_hash, autorizacion_version, autorizacion_fecha)
-     VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?)`
-  ).bind(doc, nom, nombres, apellidos, serv, serv, AVISO_VERSION, t).run();
+    `INSERT OR IGNORE INTO colaboradores (documento, nombre, nombres, apellidos, servicio, area, boleta, pin_salt, pin_hash, autorizacion_version, autorizacion_fecha)
+     VALUES (?, ?, ?, ?, ?, ?, ?, '', '', ?, ?)`
+  ).bind(doc, nom, nombres, apellidos, serv, serv, bol, AVISO_VERSION, t).run();
   c = await env.DB.prepare('SELECT * FROM colaboradores WHERE documento = ?').bind(doc).first();
   await env.DB.prepare('INSERT INTO autorizaciones (colaborador_id, version, aceptada_en, ip, user_agent) VALUES (?, ?, ?, ?, ?)')
     .bind(c.id, AVISO_VERSION, t, req.headers.get('cf-connecting-ip') || null, (req.headers.get('user-agent') || '').slice(0, 250) || null).run();
@@ -309,7 +313,7 @@ async function adminReporte(req, env) {
     env.DB.prepare('SELECT t.id, t.nombre, COUNT(p.id) AS n FROM temas t LEFT JOIN preguntas p ON p.tema_id = t.id GROUP BY t.id ORDER BY t.orden').all(),
     env.DB.prepare(
       `SELECT c.documento AS d, c.nombre AS n, c.area AS a, c.ultimo_ingreso AS i, c.enviado_en AS e,
-              c.nombres AS nn, c.apellidos AS ap, c.celular AS cl, c.cargo AS cg, c.servicio AS sv, c.sede AS sd,
+              c.nombres AS nn, c.apellidos AS ap, c.celular AS cl, c.cargo AS cg, c.servicio AS sv, c.sede AS sd, c.boleta AS bo,
               c.cumple_mes AS cm, c.cumple_dia AS cd, c.datos_actualizados AS da, c.autorizacion_version AS av, c.autorizacion_fecha AS af,
               (SELECT MAX(respondida) FROM respuestas WHERE colaborador_id = c.id) AS u,
               (SELECT GROUP_CONCAT(x, ',') FROM (
@@ -650,13 +654,13 @@ const TABLAS_BI = {
     desc: 'Colaboradores registrados',
     async leer(env, desde) {
       const r = await env.DB.prepare(
-        `SELECT id, documento, nombre, nombres, apellidos, celular, cargo, servicio, sede, cumple_mes, cumple_dia, area, creado, ultimo_ingreso, enviado_en,
+        `SELECT id, documento, nombre, nombres, apellidos, celular, cargo, servicio, sede, boleta, cumple_mes, cumple_dia, area, creado, ultimo_ingreso, enviado_en,
                 datos_actualizados, autorizacion_version, autorizacion_fecha FROM colaboradores WHERE id > ? ORDER BY id LIMIT ?`
       ).bind(desde, BI_LOTE).all();
       return {
         filas: r.results.map((c) => ({
           documento: c.documento, nombre: c.nombre, nombres: c.nombres, apellidos: c.apellidos, celular: c.celular,
-          cargo: c.cargo, servicio: c.servicio, sede: c.sede, area: c.area,
+          cargo: c.cargo, servicio: c.servicio, sede: c.sede, area: c.area, boleta: c.boleta,
           cumpleanos: c.cumple_mes ? `${c.cumple_dia} de ${MESES[c.cumple_mes - 1]}` : null, cumple_mes: c.cumple_mes, cumple_dia: c.cumple_dia,
           datos_al_dia: c.autorizacion_version === AVISO_VERSION && c.datos_actualizados ? 1 : 0,
           datos_actualizados: horaCol(c.datos_actualizados), autorizacion_version: c.autorizacion_version, autorizacion_fecha: horaCol(c.autorizacion_fecha),

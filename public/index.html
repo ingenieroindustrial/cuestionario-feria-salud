@@ -202,6 +202,16 @@
   </form>
 </dialog>
 
+<!-- Ticket completo -->
+<div class="celebra hidden" id="celebra" role="dialog" aria-modal="true" aria-labelledby="celebra-t">
+  <div class="caja">
+    <div class="zero"><img src="/marca/mascota-celebrando.png" alt=""></div>
+    <h2 id="celebra-t">¡Ticket completo!</h2>
+    <p id="celebra-p">Ganaste los sellos de todos los temas.</p>
+    <div class="fila" id="celebra-sellos"></div>
+    <button class="btn" id="b-celebra" type="button">Ver mi resultado</button>
+  </div>
+</div>
 <canvas id="confeti" aria-hidden="true"></canvas>
 <div id="cargando" class="vacio" style="margin-top:30vh;color:#e3ecfb" role="status">Abriendo tu ticket…</div>
 <div id="red" class="toast hidden" role="status" aria-live="polite"></div>
@@ -612,7 +622,7 @@ function pintarResultado() {
   const nPreg = r.total === 1 ? 'pregunta' : 'preguntas';
   $('res-detalle').textContent = todos ? `Acertaste ${r.correctas} de ${r.total} ${nPreg} en los ${r.temas} temas.`
     : `Acertaste ${r.correctas} de ${r.total} ${nPreg} en ${r.temas} de ${datos.temas.length} temas.`;
-  $('res-enviado').textContent = todos ? `Completaste tu ticket el ${fmt(datos.enviado_en)}. Gracias por participar en la Feria de la Salud.`
+  $('res-enviado').textContent = todos ? `Completaste tu ticket el ${fmt(datos.enviado_en).replace(/\.$/, '')}. Gracias por participar en la Feria de la Salud.`
     : abierto ? `Tu aprobación se calcula con los temas que ya enviaste. Te ${datos.temas.length - r.temas === 1 ? 'falta 1 tema' : `faltan ${datos.temas.length - r.temas} temas`} y tienes plazo hasta el ${fmt(datos.cierre)}.`
     : 'Gracias por participar en la Feria de la Salud. Tu aprobación se calculó con los temas que enviaste antes del cierre.';
   $('b-res-volver').classList.toggle('hidden', todos);
@@ -696,20 +706,41 @@ $('dlg-enviar').onclose = async () => {
     const r = await api('/api/enviar-tema', { tema_id: t.id });
     t.resultado = r.tema; t.enviado_en = new Date().toISOString();
     recienSellado = t.id;
-    if (r.completo) { datos.enviado_en = new Date().toISOString(); return pintarResultado(); }
+    if (r.completo) { datos.enviado_en = new Date().toISOString(); return celebrarTicket(); }
     abrirTema(temaActual);
     pintarEnvioTema(true);
     const pct = r.tema.total ? r.tema.correctas / r.tema.total : 0;
     if (pct === 1) { zg.decir(`¡Perfecto en ${t.nombre}! Sello ganado sin errores.`, 'celebrando'); confeti(); }
     else if (pct >= .5) zg.decir(`¡Bien! Ganaste el sello de ${t.nombre}. Mira en verde lo que fallaste.`, 'ok');
     else zg.decir(`Sello de ${t.nombre} ganado. Repasa en verde la respuesta correcta, te va a servir.`, 'presentando');
-    setTimeout(() => $('tema-res').scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'center' }), 120);
+    setTimeout(() => $('tema-res').scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: matchMedia('(max-width: 1100px)').matches ? 'start' : 'center' }), 120);
   } catch (e) {
     if (e.status === 401) return sesionVencida();
     $('env-err').textContent = e.message; $('env-err').classList.remove('hidden');
   } finally { b.disabled = false; b.textContent = 'Enviar y ganar el sello'; }
 };
 $('b-ver-res').onclick = pintarResultado;
+
+// Animación cuando la persona acaba de enviar el último tema
+function celebrarTicket() {
+  zg.callar();
+  const fila = $('celebra-sellos');
+  fila.innerHTML = '';
+  datos.temas.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.style.setProperty('--i', i);
+    d.style.setProperty('--giro', giroDe(t.id) + 'deg');
+    d.style.setProperty('--ink', TINTAS[i % TINTAS.length]);
+    d.innerHTML = selloDeTema(t, i);
+    fila.appendChild(d);
+  });
+  $('celebra-p').textContent = `${primerNombre()}, ganaste los ${datos.temas.length} sellos de la Feria de la Salud.`;
+  $('celebra').classList.remove('hidden');
+  $('b-celebra').focus();
+  confeti();
+  if (!QUIETO) setTimeout(confeti, 1700);
+}
+$('b-celebra').onclick = () => { $('celebra').classList.add('hidden'); pintarResultado(); };
 $('b-res-volver').onclick = () => irAlPasaporte();
 
 function irAlPasaporte() {

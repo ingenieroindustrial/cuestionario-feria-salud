@@ -53,9 +53,10 @@
           <small class="ayuda" id="d-doc-ayuda">Cada número participa una sola vez.</small>
         </div>
         <div><label class="campo" for="d-servicio">Servicio al que perteneces</label><input id="d-servicio" list="l-servicio" autocomplete="off" maxlength="80" placeholder="Ej: Urgencias"><datalist id="l-servicio"></datalist></div>
+        <div><label class="campo" for="d-boleta">Número de boleta</label><input id="d-boleta" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Ej: 0457"></div>
         <fieldset class="privacidad">
           <legend>Tratamiento de tus datos personales</legend>
-          <p>Clínica Medical S.A.S. usará tu nombre, número de identificación y servicio solo para registrar tu participación y tus resultados en la Feria de la Salud. No los vende ni los cede.</p>
+          <p>Clínica Medical S.A.S. usará tu nombre, número de identificación, servicio y número de boleta solo para registrar tu participación y tus resultados en la Feria de la Salud. No los vende ni los cede.</p>
           <label class="check" for="d-autorizo"><input type="checkbox" id="d-autorizo"><span>Autorizo a Clínica Medical S.A.S. a tratar estos datos con esa finalidad, conforme a la Ley 1581 de 2012 y su <a href="https://clinicamedical.dataprotected.co/" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a>.</span></label>
         </fieldset>
         <div id="datos-err" class="nota error hidden" role="alert"></div>
@@ -741,7 +742,7 @@ async function cargar() {
 // ------------------------------------------------ Ingreso: nombre completo, cédula y servicio
 let avisoVersion = '';
 let opcionesCargadas = false;
-const CAMPOS = ['d-nombre', 'd-servicio'];
+const CAMPOS = ['d-nombre', 'd-servicio', 'd-boleta'];
 
 function errorDatos(m) { const e = $('datos-err'); e.textContent = m; e.classList.toggle('hidden', !m); }
 
@@ -772,10 +773,11 @@ function revisarDatos() {
   if (nom.split(' ').length < 2) return ['d-nombre', 'Escribe tu nombre completo: nombres y apellidos.'];
   if (!$('d-doc').value.trim()) return ['d-doc', 'Escribe tu número de identificación.'];
   if ($('d-servicio').value.trim().length < 2) return ['d-servicio', 'Escribe el servicio al que perteneces.'];
+  if (!$('d-boleta').value.trim()) return ['d-boleta', 'Escribe el número de tu boleta.'];
   if (!$('d-autorizo').checked) return ['d-autorizo', 'Para registrarte necesitamos tu autorización. Marca la casilla para continuar.'];
   return null;
 }
-const CAMPO_ERR = { nombre: 'd-nombre', servicio: 'd-servicio', documento: 'd-doc' };
+const CAMPO_ERR = { nombre: 'd-nombre', servicio: 'd-servicio', boleta: 'd-boleta', documento: 'd-doc' };
 
 async function entrarCon(r, doc) {
   if (ls.get('fs_dueno') !== doc) { pendientes = {}; ls.del(LS_PEND); } // pendientes de otra persona en este equipo
@@ -801,9 +803,9 @@ $('f-datos').onsubmit = async (ev) => {
   try {
     if (!avisoVersion) await cargarOpciones();
     const r = await api('/api/ingresar', corto ? { documento: doc }
-      : { documento: doc, nombre: $('d-nombre').value, servicio: $('d-servicio').value, autorizo: true, version: avisoVersion });
+      : { documento: doc, nombre: $('d-nombre').value, servicio: $('d-servicio').value, boleta: $('d-boleta').value, autorizo: true, version: avisoVersion });
     if (r.token) return await entrarCon(r, doc);
-    errorDatos('Ese número aún no está registrado. Escribe tu nombre completo y tu servicio, y autoriza el uso de tus datos.');
+    errorDatos('Ese número aún no está registrado. Escribe tu nombre completo, tu servicio y tu número de boleta, y autoriza el uso de tus datos.');
     zl.decir('Es tu primera vez: regístrate y entramos.', 'brazos', 0);
     $('d-nombre').focus();
   } catch (e) {

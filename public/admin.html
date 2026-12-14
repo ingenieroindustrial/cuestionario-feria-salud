@@ -304,7 +304,7 @@ async function cargar(silencioso) {
       const enviados = new Set((x.s || '').split(',').filter(Boolean).map(Number));
       const m = new Map((x.g || '').split(',').filter(Boolean).map((t) => { const [id, r, c] = t.split(':').map(Number); return [id, { r, c }]; }));
       return { documento: x.d, nombre: x.n, area: x.a || '', ultimo_ingreso: x.i, ultima_respuesta: x.u, enviado_en: x.e || null,
-        nombres: x.nn || '', apellidos: x.ap || '', celular: x.cl || '', cargo: x.cg || '', servicio: x.sv || '', sede: x.sd || '',
+        nombres: x.nn || '', apellidos: x.ap || '', celular: x.cl || '', cargo: x.cg || '', servicio: x.sv || '', sede: x.sd || '', boleta: x.bo || '',
         cumple: x.cm ? `${x.cd} de ${MESES[x.cm - 1]}` : '', cumple_mes: x.cm || null, cumple_dia: x.cd || null,
         datos_actualizados: x.da || null, autorizacion_version: x.av || '', autorizacion_fecha: x.af || null,
         datos_al_dia: !!(x.da && x.av === crudo.config.aviso_version),
@@ -354,14 +354,14 @@ function pintar() {
   pintarBI();
 }
 
-const coincide = (c, q) => !q || [c.nombre, c.documento, c.area, c.sede, c.cargo].some((x) => (x || '').toLowerCase().includes(q));
+const coincide = (c, q) => !q || [c.nombre, c.documento, c.area, c.sede, c.cargo, c.boleta].some((x) => (x || '').toLowerCase().includes(q));
 
 function pintarTabla() {
   const q = $('buscar').value.trim().toLowerCase(), e = $('f-estado').value, a = $('f-area').value;
   const lista = rep.colaboradores.filter((c) => (!e || c.s.estado === e) && (!a || c.area === a) && coincide(c, q));
   const max = 500;
   $('conteo').textContent = `${lista.length} colaboradores` + (lista.length > max ? `. Se muestran los primeros ${max}; usa el buscador o descarga el Excel.` : '');
-  const cab = `<thead><tr><th>Documento</th><th>Nombre</th><th>Servicio</th><th>Estado</th><th class="num">Respondidas</th><th class="num">Temas enviados</th><th class="num">Aprobación</th>
+  const cab = `<thead><tr><th>Documento</th><th>Nombre</th><th>Servicio</th><th>Boleta</th><th>Estado</th><th class="num">Respondidas</th><th class="num">Temas enviados</th><th class="num">Aprobación</th>
     ${rep.temas.map((t, i) => `<th title="${esc(t.nombre)}" class="num">T${i + 1}</th>`).join('')}<th>Le faltan</th><th>Última respuesta</th></tr></thead>`;
   const filas = lista.slice(0, max).map((c) => {
     const pill = c.s.estado === 'Envió todos los temas' ? 'si' : c.s.estado === 'No ha iniciado' ? 'no' : 'pr';
@@ -369,11 +369,11 @@ function pintarTabla() {
       const k = t.r === 0 ? 0 : t.r < t.n ? 1 : t.c < t.n ? 2 : 3;
       return `<td class="num"><span class="cel c${k}${t.env ? ' env' : ''}" title="${esc(rep.temas[i].nombre)}: ${t.env ? 'enviado' : 'sin enviar'}, ${t.r} de ${t.n} respondidas, ${t.c} correctas">${t.r}${k === 3 ? '✓' : ''}</span></td>`;
     }).join('');
-    return `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area)}</td><td><span class="pill ${pill}">${c.s.estado}</span></td>
+    return `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area)}</td><td>${esc(c.boleta)}</td><td><span class="pill ${pill}">${c.s.estado}</span></td>
       <td class="num">${c.s.r} / ${c.s.n}</td><td class="num">${c.s.env} / ${rep.temas.length}</td><td class="num">${c.s.env ? c.s.aprob + '%' : '–'}</td>${celdas}
       <td style="white-space:normal;min-width:240px">${c.s.faltan.length === rep.temas.length ? 'Todos los temas' : esc(c.s.faltan.join(', '))}</td><td>${fmt(c.ultima_respuesta)}</td></tr>`;
   }).join('');
-  $('tabla').innerHTML = cab + '<tbody>' + (filas || `<tr><td colspan="${9 + rep.temas.length}" class="vacio">No hay colaboradores con ese filtro.</td></tr>`) + '</tbody>';
+  $('tabla').innerHTML = cab + '<tbody>' + (filas || `<tr><td colspan="${10 + rep.temas.length}" class="vacio">No hay colaboradores con ese filtro.</td></tr>`) + '</tbody>';
 }
 
 // ------------------------------------------------ colaboradores (manual)
@@ -386,13 +386,13 @@ function pintarColaboradores() {
   $('buscar-c').classList.toggle('hidden', todos.length === 0);
   const lista = todos.filter((c) => coincide(c, q));
   const max = 300;
-  $('tabla-c').innerHTML = `<thead><tr><th>Documento</th><th>Nombre</th><th>Servicio</th><th>Avance</th><th class="num"><span class="sr">Acciones</span></th></tr></thead><tbody>` +
-    (lista.slice(0, max).map((c) => `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area) || '<span class="muted">Sin servicio</span>'}</td>
+  $('tabla-c').innerHTML = `<thead><tr><th>Documento</th><th>Nombre</th><th>Servicio</th><th>Boleta</th><th>Avance</th><th class="num"><span class="sr">Acciones</span></th></tr></thead><tbody>` +
+    (lista.slice(0, max).map((c) => `<tr><td>${esc(c.documento)}</td><td>${esc(c.nombre)}</td><td>${esc(c.area) || '<span class="muted">Sin servicio</span>'}</td><td>${esc(c.boleta)}</td>
       <td>${c.s.env ? `${c.s.env} de ${rep.temas.length} temas enviados · ${c.s.aprob}%` : `${c.s.r} de ${c.s.n} preguntas`}</td>
       <td class="acciones">${c.s.env ? `<button class="btn fantasma chico" data-reabrir="${esc(c.documento)}" type="button">Habilitar de nuevo</button>` : ''}<button class="btn fantasma chico" data-ed="${esc(c.documento)}" type="button">Editar</button>
       <button class="btn fantasma chico" style="color:var(--error)" data-del="${esc(c.documento)}" type="button">Eliminar</button></td></tr>`).join('') ||
-      '<tr><td colspan="5" class="vacio">Nadie coincide con esa búsqueda.</td></tr>') +
-    (lista.length > max ? `<tr><td colspan="5" class="muted small">Se muestran ${max} de ${lista.length}. Usa el buscador para encontrar a alguien.</td></tr>` : '') + '</tbody>';
+      '<tr><td colspan="6" class="vacio">Nadie coincide con esa búsqueda.</td></tr>') +
+    (lista.length > max ? `<tr><td colspan="6" class="muted small">Se muestran ${max} de ${lista.length}. Usa el buscador para encontrar a alguien.</td></tr>` : '') + '</tbody>';
 }
 
 function abrirColab(c) {
@@ -445,7 +445,7 @@ $('b-abrir-excel').onclick = () => {
 
 // ------------------------------------------------ Registro de cada persona (hoja del Excel)
 const filaDatos = (c) => ({
-  'Identificación': c.documento, 'Nombre completo': c.nombre, Servicio: c.servicio || c.area,
+  'Identificación': c.documento, 'Nombre completo': c.nombre, Servicio: c.servicio || c.area, 'Número de boleta': c.boleta,
   'Autorizó tratamiento de datos': c.autorizacion_fecha ? 'Sí' : 'No', 'Fecha de autorización': c.autorizacion_fecha ? new Date(c.autorizacion_fecha) : '',
   'Versión del aviso aceptado': c.autorizacion_version,
 });
@@ -480,7 +480,7 @@ async function exportar() {
       const mias = porColab.get(c.documento) || new Map();
       const malas = preguntasAct.filter((p) => mias.has(p.id) && !mias.get(p.id).ok).map((p) => etiqueta.get(p.id));
       const o = {
-        Documento: c.documento, Nombre: c.nombre, Servicio: c.area, Estado: c.s.estado,
+        Documento: c.documento, Nombre: c.nombre, Servicio: c.area, 'Número de boleta': c.boleta, Estado: c.s.estado,
         'Temas enviados': c.s.env, 'Temas sin enviar': c.s.sinEnviar.join(', '),
         'Fecha en que envió todos los temas': c.enviado_en ? new Date(c.enviado_en) : '',
         '% aprobación (temas enviados)': c.s.env ? c.s.aprob : '', '% sobre el cuestionario completo': c.s.aprobTotal,

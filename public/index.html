@@ -536,7 +536,7 @@ function pintarEnvioTema(nuevo = false) {
   $('tema-envio').classList.toggle('listo', listo);
   $('tema-envio-t').textContent = listo ? `¿Listo con ${t.nombre}?` : 'Envía el tema cuando termines';
   $('tema-envio-p').textContent = listo
-    ? (tot === 1 ? 'Verás si acertaste y cuál era la respuesta correcta. Después ya no podrás cambiarla.' : 'Verás cuántas acertaste y la respuesta correcta de las que fallaste. Después ya no podrás cambiarlas.')
+    ? (tot === 1 ? 'Envíalo aquí para ver si acertaste, o dale "Siguiente tema" y se envía solo. Después ya no podrás cambiar tu respuesta.' : 'Envíalo aquí para ver cuántas acertaste, o dale "Siguiente tema" y se envía solo. Después ya no podrás cambiar tus respuestas.')
     : tot === 1 ? 'Elige una respuesta para poder enviarlo.' : `Te ${tot - n === 1 ? 'falta 1 pregunta' : `faltan ${tot - n} preguntas`} para poder enviarlo.`;
   $('b-enviar').disabled = !listo;
   $('env-err').classList.add('hidden');
@@ -695,18 +695,59 @@ function confeti() {
 
 // ------------------------------------------------ Enviar un tema
 $('b-enviar').onclick = () => { $('dlg-enviar').returnValue = ''; $('dlg-enviar').showModal(); };
+// Envía un tema al servidor y lo marca como enviado en pantalla
+async function mandarTema(t) {
+  if (Object.keys(pendientes).length) await vaciarPendientes();
+  if (Object.keys(pendientes).length) throw new Error('Hay respuestas sin guardar por falta de conexión. Espera a que vuelva el internet e inténtalo de nuevo.');
+  const r = await api('/api/enviar-tema', { tema_id: t.id });
+  t.resultado = r.tema; t.enviado_en = new Date().toISOString();
+  recienSellado = t.id;
+  if (r.completo) datos.enviado_en = new Date().toISOString();
+  return r;
+}
+
+// Al salir de un tema respondido y sin enviar (Siguiente, Anterior o Volver), se envía solo.
+// Devuelve true si ya mostró la celebración final.
+let autoEnviando = false;
+async function enviarAlSalir() {
+  const t = datos.temas[temaActual];
+  if (!t || t.resultado || estadoPlazo() !== 'abierto' || respondidas(t) < t.preguntas.length) return false;
+  autoEnviando = true;
+  for (const id of ['b-sig', 'b-ant', 'b-volver']) $(id).disabled = true;
+  $('env-err').classList.add('hidden');
+  try {
+    const r = await mandarTema(t);
+    if (r.completo) { celebrarTicket(); return true; }
+    const ok = r.tema.total && r.tema.correctas === r.tema.total;
+    zg.decir(ok ? `¡Correcto en ${t.nombre}! Sello ganado.` : `Sello de ${t.nombre} guardado. La respuesta correcta la ves en tu resultado.`, ok ? 'celebrando' : 'ok', 4500);
+    if (ok) confeti();
+    return false;
+  } finally {
+    autoEnviando = false;
+    for (const id of ['b-sig', 'b-ant', 'b-volver']) $(id).disabled = false;
+  }
+}
+async function salirDelTema(destino) {
+  if (autoEnviando) return;
+  try {
+    if (await enviarAlSalir()) return;
+  } catch (e) {
+    if (e.status === 401) return sesionVencida();
+    $('env-err').textContent = e.message; $('env-err').classList.remove('hidden');
+    $('env-err').scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'center' });
+    return;
+  }
+  destino();
+}
+
 $('dlg-enviar').onclose = async () => {
   if ($('dlg-enviar').returnValue !== 'si') return;
   const b = $('b-enviar'); b.disabled = true; b.textContent = 'Estampando…';
   $('env-err').classList.add('hidden');
   try {
-    if (Object.keys(pendientes).length) await vaciarPendientes();
-    if (Object.keys(pendientes).length) throw new Error('Hay respuestas sin guardar por falta de conexión. Espera a que vuelva el internet e inténtalo de nuevo.');
     const t = datos.temas[temaActual];
-    const r = await api('/api/enviar-tema', { tema_id: t.id });
-    t.resultado = r.tema; t.enviado_en = new Date().toISOString();
-    recienSellado = t.id;
-    if (r.completo) { datos.enviado_en = new Date().toISOString(); return celebrarTicket(); }
+    const r = await mandarTema(t);
+    if (r.completo) return celebrarTicket();
     abrirTema(temaActual);
     pintarEnvioTema(true);
     const pct = r.tema.total ? r.tema.correctas / r.tema.total : 0;
@@ -852,12 +893,12 @@ $('b-salir').onclick = async () => {
   token = null; ls.del(LS_TOKEN); datos = null;
   mostrarIngreso();
 };
-$('b-volver').onclick = () => irAlPasaporte();
-$('b-ant').onclick = () => temaActual > 0 && abrirTema(temaActual - 1);
-$('b-sig').onclick = () => {
+$('b-volver').onclick = () => salirDelTema(irAlPasaporte);
+$('b-ant').onclick = () => temaActual > 0 && salirDelTema(() => abrirTema(temaActual - 1));
+$('b-sig').onclick = () => salirDelTema(() => {
   if (temaActual < datos.temas.length - 1) abrirTema(temaActual + 1);
   else irAlPasaporte();
-};
+});
 
 cargar();
 </script>
